@@ -4,11 +4,18 @@ en:
       created: "Passkey added. You can now sign in with it."
       updated: "Passkey renamed."
       destroyed: "Passkey removed."
+<% if clave? -%>
       failed: "We couldn't sign you in with that passkey. Try again or use your email."
       unknown: "That passkey is no longer linked to an account. Sign in with your email instead."
+<% else -%>
+      failed: "We couldn't sign you in with that passkey. Try again or use your password."
+      unknown: "That passkey is no longer linked to an account. Sign in with your password instead."
+<% end -%>
       challenge_expired: "The request expired. Please try again."
       registration_failed: "We couldn't add that passkey. Please try again."
       reauthenticate: "Sign in again to manage your passkeys."
+      signed_in: "You have signed in successfully."
+      rate_limited: "Too many attempts. Please wait a few minutes and try again."
 
   sessions:
     passkey:
@@ -19,7 +26,11 @@ en:
   passkeys:
     index:
       title: "Passkeys"
+<% if clave? -%>
       description: "Sign in with Face ID, a fingerprint or your device PIN instead of an email code."
+<% else -%>
+      description: "Sign in with Face ID, a fingerprint or your device PIN instead of your password."
+<% end -%>
       add: "Add a passkey"
       empty: "You don't have any passkeys yet."
       rename: "Save"
@@ -30,7 +41,11 @@ en:
       last_used: "Last used %{time} ago"
       never_used: "Not used yet"
       add_another: "This passkey lives on one device. Add another so you can still sign in if you lose it."
+<% if clave? -%>
       fallback: "You can always sign in with a code sent to your email."
+<% else -%>
+      fallback: "You can always sign in with your email and password."
+<% end -%>
       unsupported: "This browser doesn't support passkeys."
       error: "Something went wrong with the passkey. Please try again."
       duplicate: "This device already has a passkey for your account."

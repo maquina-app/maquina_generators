@@ -1,11 +1,15 @@
 require "test_helper"
+require "support/rails_auth_app"
 require "generators/maquina/passkeys/passkeys_generator"
 
 class Maquina::Generators::PasskeysGeneratorTest < Rails::Generators::TestCase
+  include RailsAuthApp
+
   tests Maquina::Generators::PasskeysGenerator
   destination File.expand_path("../../tmp", __dir__)
 
   CLAVE_TEMPLATES = File.expand_path("../../../lib/generators/maquina/clave/templates", __dir__)
+  REGISTRATION_SIGN_IN = File.expand_path("../../../lib/generators/maquina/registration/templates/app/views/sessions/new.html.erb.tt", __dir__)
 
   setup do
     prepare_destination
@@ -26,12 +30,12 @@ class Maquina::Generators::PasskeysGeneratorTest < Rails::Generators::TestCase
     require "rails/test_help"
   RUBY
 
-  test "refuses to run without clave" do
+  test "refuses to run without a sign-in" do
     File.delete(File.join(destination_root, "app/models/email_verification.rb"))
 
     output = capture(:stderr) { run_generator }
 
-    assert_match(/Run `rails g maquina:clave` first/, output)
+    assert_match(/Run `rails g maquina:clave` \(email code\) or `rails g maquina:registration` \(password\) first/, output)
     assert_no_file "app/models/passkey.rb"
   end
 
@@ -238,6 +242,62 @@ class Maquina::Generators::PasskeysGeneratorTest < Rails::Generators::TestCase
     assert_match(/Load the passkey test helper in test\/test_helper\.rb/, output)
     assert_file "app/models/user.rb", "class User < ApplicationRecord\nend\n"
     assert_file "app/views/sessions/new.html.erb", "<h1>Sign in</h1>\n"
+  end
+
+  test "adds passkeys beside the password on Rails' sign-in" do
+    write_rails_auth
+    write "app/views/sessions/new.html.erb", ERB.new(File.read(REGISTRATION_SIGN_IN)).result
+
+    run_generator %w[--quiet]
+
+    assert_empty clave_only_calls
+    assert_file "app/controllers/session/passkeys_controller.rb" do |content|
+      assert_match(/    if credential\.user_handle != user\.webauthn_id\n/, content)
+      assert_match(/t\("flash\.passkeys\.rate_limited"\)/, content)
+      assert_match(/t\("flash\.passkeys\.signed_in"\)/, content)
+    end
+    assert_file "app/models/user.rb" do |content|
+      assert_match(/has_many :sessions, dependent: :destroy\n  has_many :passkeys, dependent: :destroy\n/, content)
+      assert_match(/\n  def webauthn_id\n.*\n  end\nend\n\z/m, content)
+      assert RubyVM::InstructionSequence.compile(content)
+    end
+    assert_file "app/views/sessions/new.html.erb" do |content|
+      assert_match(/render "sessions\/passkey"/, content)
+      assert_match(/autocomplete: "username webauthn"/, content)
+      assert_match(/autocomplete: "current-password"/, content)
+    end
+    assert_file "test/integration/passkeys_test.rb" do |content|
+      assert_match(/password: SecureRandom\.base58\(24\)/, content)
+      assert_no_match(/blocked user/, content)
+      assert RubyVM::InstructionSequence.compile(content)
+    end
+    assert_file "config/locales/passkeys.en.yml", /fallback: "You can always sign in with your email and password\."/
+    assert_file "config/locales/passkeys.es.yml", /Siempre puedes iniciar sesión con tu correo y contraseña\./
+  end
+
+  test "keeps the blocked check and the email-code copy on Clave" do
+    run_generator %w[--quiet]
+
+    assert_file "app/controllers/session/passkeys_controller.rb", /if user\.blocked\? \|\| credential\.user_handle != user\.webauthn_id/
+    assert_file "test/integration/passkeys_test.rb", /test "a blocked user cannot sign in with a passkey"/
+    assert_file "config/locales/passkeys.en.yml", /fallback: "You can always sign in with a code sent to your email\."/
+  end
+
+  test "both locales carry the same keys on both sign-ins" do
+    [false, true].each do |rails|
+      prepare_destination
+      write "config/routes.rb", "Rails.application.routes.draw do\nend\n"
+      write "app/controllers/concerns/authentication.rb", "module Authentication\nend\n"
+      write "app/models/email_verification.rb", "class EmailVerification < ApplicationRecord\nend\n" unless rails
+      write "app/models/user.rb", File.read(File.join(CLAVE_TEMPLATES, "app/models/user.rb.tt"))
+      write_rails_auth if rails
+      run_generator %w[--quiet]
+
+      en = YAML.load_file(File.join(destination_root, "config/locales/passkeys.en.yml"))["en"]
+      es = YAML.load_file(File.join(destination_root, "config/locales/passkeys.es.yml"))["es"]
+      assert_equal keys(en), keys(es)
+      assert_includes keys(en), "flash.passkeys.signed_in"
+    end
   end
 
   test "quiet hides the post-install message" do

@@ -4,11 +4,18 @@ es:
       created: "Llave de acceso agregada. Ya puedes iniciar sesión con ella."
       updated: "Llave de acceso renombrada."
       destroyed: "Llave de acceso eliminada."
+<% if clave? -%>
       failed: "No pudimos iniciar tu sesión con esa llave de acceso. Inténtalo de nuevo o usa tu correo."
       unknown: "Esa llave de acceso ya no está vinculada a una cuenta. Inicia sesión con tu correo."
+<% else -%>
+      failed: "No pudimos iniciar tu sesión con esa llave de acceso. Inténtalo de nuevo o usa tu contraseña."
+      unknown: "Esa llave de acceso ya no está vinculada a una cuenta. Inicia sesión con tu contraseña."
+<% end -%>
       challenge_expired: "La solicitud expiró. Inténtalo de nuevo."
       registration_failed: "No pudimos agregar esa llave de acceso. Inténtalo de nuevo."
       reauthenticate: "Inicia sesión de nuevo para administrar tus llaves de acceso."
+      signed_in: "Iniciaste sesión."
+      rate_limited: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo."
 
   sessions:
     passkey:
@@ -19,7 +26,11 @@ es:
   passkeys:
     index:
       title: "Llaves de acceso"
+<% if clave? -%>
       description: "Inicia sesión con Face ID, tu huella o el PIN de tu dispositivo en lugar de un código por correo."
+<% else -%>
+      description: "Inicia sesión con Face ID, tu huella o el PIN de tu dispositivo en lugar de tu contraseña."
+<% end -%>
       add: "Agregar llave de acceso"
       empty: "Todavía no tienes llaves de acceso."
       rename: "Guardar"
@@ -30,7 +41,11 @@ es:
       last_used: "Usada hace %{time}"
       never_used: "Sin usar"
       add_another: "Esta llave de acceso vive en un solo dispositivo. Agrega otra para no perder el acceso si lo pierdes."
+<% if clave? -%>
       fallback: "Siempre puedes iniciar sesión con un código enviado a tu correo."
+<% else -%>
+      fallback: "Siempre puedes iniciar sesión con tu correo y contraseña."
+<% end -%>
       unsupported: "Este navegador no es compatible con llaves de acceso."
       error: "Algo salió mal con la llave de acceso. Inténtalo de nuevo."
       duplicate: "Este dispositivo ya tiene una llave de acceso para tu cuenta."

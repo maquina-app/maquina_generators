@@ -32,12 +32,14 @@ class AccessTokenTest < ActiveSupport::TestCase
     assert_nil AccessToken.authenticate(access)
   end
 
+<% if clave? -%>
   test "a blocked user's token stops working" do
     users(:mcp_member).block!(reason: "test")
 
     assert_nil AccessToken.authenticate(MEMBER_READ_ACCESS_TOKEN)
   end
 
+<% end -%>
   test "rotation revokes the row and keeps the scope" do
     token = access_tokens(:mcp_member_write)
     access, refresh = token.rotate!(client: @client)

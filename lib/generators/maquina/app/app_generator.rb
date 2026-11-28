@@ -12,18 +12,18 @@ module Maquina
       class_option :auth, type: :string, default: "none",
         desc: "Authentication type: none, clave, or registration"
       class_option :passkeys, type: :boolean, default: false,
-        desc: "Add passkey sign-in on top of clave (requires --auth clave)"
+        desc: "Add passkey sign-in beside the app's sign-in (requires --auth clave or registration)"
       class_option :mcp, type: :boolean, default: false,
-        desc: "Add an OAuth-backed MCP server on top of clave (requires --auth clave)"
+        desc: "Add an OAuth-backed MCP server on the app's sign-in (requires --auth clave or registration)"
       class_option :mcp_flag, type: :string,
         desc: "Feature flag that gates MCP access (e.g. beta_mcp)"
 
       # 0. Check options before touching anything
       def check_options
-        return if options[:auth] == "clave"
+        return if %w[clave registration].include?(options[:auth])
 
-        raise Thor::Error, "--passkeys builds on clave. Run with `--auth clave --passkeys`." if options[:passkeys]
-        raise Thor::Error, "--mcp builds on clave. Run with `--auth clave --mcp`." if options[:mcp]
+        raise Thor::Error, "--passkeys builds on the app's sign-in. Run with `--auth clave` or `--auth registration`." if options[:passkeys]
+        raise Thor::Error, "--mcp builds on the app's sign-in. Run with `--auth clave` or `--auth registration`." if options[:mcp]
       end
 
       # 1. Add gems
@@ -361,12 +361,17 @@ module Maquina
         say "=" * 60, :green
         say ""
         say "Next steps:", :yellow
-        say "  1. Set credentials: bin/rails credentials:edit"
-        say "     backstage:"
         if options[:auth] == "clave"
+          say "  1. Set credentials: bin/rails credentials:edit"
+          say "     backstage:"
           say "       emails:"
           say "         - you@example.com   # who may open #{options[:prefix]} (signed in with Clave)"
+        elsif options[:auth] == "registration"
+          say "  1. Sign up, then let your account's admins open #{options[:prefix]} (bin/rails console):"
+          say "       Account.find_by!(name: \"...\").update!(allow_backstage: true)"
         else
+          say "  1. Set credentials: bin/rails credentials:edit"
+          say "     backstage:"
           say "       username: your_user"
           say "       password: your_password"
         end

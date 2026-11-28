@@ -66,7 +66,7 @@ module Maquina
       end
 
       # 5b. Who sees the admin-only tools: User#backstage_access?, the same
-      #     backstage.emails list that opens the backstage.
+      #     gate that opens the backstage (BackstageSignin).
       def add_backstage_access
         add_backstage_access_to_user
       end
@@ -91,7 +91,7 @@ module Maquina
 
       # 8. Test helper and the generated tests
       def create_tests
-        copy_file "test/test_helpers/mcp_test_helper.rb", "test/test_helpers/mcp_test_helper.rb"
+        template "test/test_helpers/mcp_test_helper.rb.tt", "test/test_helpers/mcp_test_helper.rb"
         template "test/integration/mcp_flow_test.rb.tt", "test/integration/mcp_flow_test.rb"
         copy_file "test/integration/mcp_conformance_test.rb", "test/integration/mcp_conformance_test.rb"
         template "test/models/mcp/tools_test.rb.tt", "test/models/mcp/tools_test.rb"
@@ -126,14 +126,20 @@ module Maquina
           say "Installed MCP tools for: #{@sibling_tools.join(", ")} (admin only)", :yellow
           say ""
         end
-        say "Admin-only tools are for people on the backstage list (User#backstage_access?):", :yellow
-        say "  backstage:"
-        say "    emails:"
-        say "      - you@example.com"
-        say "  in bin/rails credentials:edit. An account's admin role is not enough."
+        if rails_auth?
+          say "Admin-only tools are for admins of an account with the backstage on (User#backstage_access?):", :yellow
+          say "  bin/rails db:migrate adds accounts.allow_backstage (off). Turn it on for your account:"
+          say "    Account.find_by!(name: \"...\").update!(allow_backstage: true)"
+        else
+          say "Admin-only tools are for people on the backstage list (User#backstage_access?):", :yellow
+          say "  backstage:"
+          say "    emails:"
+          say "      - you@example.com"
+          say "  in bin/rails credentials:edit. An account's admin role is not enough."
+        end
         say ""
         if backstage_signin_pending.any?
-          say "Add User.backstage_emails and User#backstage_access? to app/models/user.rb by hand:", :yellow
+          say "Add User#backstage_access? (and, with Clave, User.backstage_emails) to app/models/user.rb by hand:", :yellow
           say backstage_access_methods
         end
         if options[:flag]

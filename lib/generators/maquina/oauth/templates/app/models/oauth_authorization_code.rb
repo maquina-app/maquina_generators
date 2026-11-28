@@ -37,7 +37,7 @@ class OauthAuthorizationCode < ApplicationRecord
   end
 
   def redeemable?(client:, redirect_uri:, verifier:)
-    used_at.nil? && expires_at.future? && oauth_client == client && !user.blocked? &&
+    used_at.nil? && expires_at.future? && oauth_client == client && Mcp.enabled_for?(user) &&
       redirect_uri.to_s == self.redirect_uri && verifier_matches?(verifier)
   end
 

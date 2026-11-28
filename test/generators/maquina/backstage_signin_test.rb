@@ -1,4 +1,5 @@
 require "test_helper"
+require "support/rails_auth_app"
 require "generators/maquina/solid_errors/solid_errors_generator"
 require "generators/maquina/mission_control_jobs/mission_control_jobs_generator"
 require "generators/maquina/security/security_generator"
@@ -8,6 +9,8 @@ require "generators/maquina/mcp/mcp_generator"
 # when Clave is installed (BackstageSignin), and keep the shared Basic Auth
 # login when it is not.
 class Maquina::Generators::BackstageSigninTest < Rails::Generators::TestCase
+  include RailsAuthApp
+
   tests Maquina::Generators::SolidErrorsGenerator
   destination File.expand_path("../../tmp", __dir__)
 
@@ -44,7 +47,7 @@ class Maquina::Generators::BackstageSigninTest < Rails::Generators::TestCase
     assert_match(/username: your_user/, output)
   end
 
-  test "Rails' own authentication (maquina:registration) keeps Basic Auth" do
+  test "an email verification without Rails' sign-in keeps Basic Auth" do
     write_clave
     FileUtils.rm(File.join(destination_root, "app/models/email_verification.rb"))
 
@@ -56,6 +59,58 @@ class Maquina::Generators::BackstageSigninTest < Rails::Generators::TestCase
     assert_file "app/models/user.rb" do |content|
       assert_no_match(/backstage_access\?/, content)
     end
+  end
+
+  test "with Rails' sign-in the backstage opens to admins of an account with allow_backstage" do
+    write_rails_auth
+
+    output = run_generator %w[--prefix /admin]
+
+    assert_file "app/controllers/backstage_controller.rb", /raise ActiveRecord::RecordNotFound unless Current\.user&\.backstage_access\?/
+    assert_file "app/models/user.rb" do |content|
+      assert_match(/  def backstage_access\?\n    account\.allow_backstage\? && admin\?\n  end\n/, content)
+      assert_no_match(/blocked\?|backstage_emails/, content)
+    end
+    assert_migration "db/migrate/add_allow_backstage_to_accounts.rb",
+      /add_column :accounts, :allow_backstage, :boolean, default: false, null: false/
+    assert_file "test/fixtures/accounts.yml", /^backstage:\n  name: Backstage\n  allow_backstage: true\n/
+    assert_file "test/fixtures/users.yml" do |content|
+      assert_match(/^backstage_operator:\n(  .*\n)*  password_digest: <%= BCrypt::Password\.create\("password"\) %>\n  role: admin\n/, content)
+      assert_match(/^backstage_member:\n(  .*\n)*  role: member\n/, content)
+    end
+    assert_file "test/integration/backstage_access_test.rb" do |content|
+      assert_match(/test "an admin of an account with the backstage off gets not found"/, content)
+      assert_no_match(/block!|backstage_emails/, content)
+      assert RubyVM::InstructionSequence.compile(content)
+    end
+    assert_empty clave_only_calls
+    assert_match(/update!\(allow_backstage: true\)/, output)
+  end
+
+  test "keeps an app's own backstage_access? and adds the column once" do
+    write_rails_auth
+    user = File.join(destination_root, "app/models/user.rb")
+    File.write(user, File.read(user).sub(/^end\n\z/, "\n  def backstage_access? = can_manage_account?\nend\n"))
+
+    run_generator %w[--prefix /admin]
+    run_sibling Maquina::Generators::MissionControlJobsGenerator
+
+    assert_file "app/models/user.rb" do |content|
+      assert_equal 1, content.scan("def backstage_access?").size
+      assert_match(/def backstage_access\? = can_manage_account\?/, content)
+    end
+    assert_equal 1, Dir.glob(File.join(destination_root, "db/migrate/*_add_allow_backstage_to_accounts.rb")).size
+  end
+
+  test "with Rails' sign-in and no admin role it leaves backstage_access? to the app" do
+    write_rails_auth(role_enum: false)
+
+    output = run_generator %w[--prefix /admin]
+
+    assert_file "app/models/user.rb" do |content|
+      assert_no_match(/backstage_access\?/, content)
+    end
+    assert_match(%r{- app/models/user\.rb}, output)
   end
 
   test "with Clave the backstage is behind the app's sign-in" do
@@ -173,6 +228,23 @@ class Maquina::Generators::BackstageSigninTest < Rails::Generators::TestCase
     assert_file "app/models/mcp/tool_definitions.rb", /user\.backstage_access\? && Mcp\.enabled_for\?\(user\)/
     assert_file "test/test_helpers/mcp_test_helper.rb", /Rails\.configuration\.x\.backstage_emails = MCP_BACKSTAGE_EMAILS\.dup/
     assert_match(/An account's admin role is not enough/, output)
+  end
+
+  test "on Rails' sign-in maquina:mcp gates its admin tools on the account's allow_backstage" do
+    write_rails_auth
+    File.write(File.join(destination_root, "app/models/access_token.rb"), "class AccessToken < ApplicationRecord\nend\n")
+
+    output = capture(:stdout) { Maquina::Generators::McpGenerator.start([], destination_root: destination_root) }
+
+    assert_file "app/models/user.rb", /account\.allow_backstage\? && admin\?/
+    assert_migration "db/migrate/add_allow_backstage_to_accounts.rb"
+    assert_file "test/test_helpers/mcp_test_helper.rb" do |content|
+      assert_match(/accounts\(:mcp\)\.update_column\(:allow_backstage, true\)/, content)
+      assert_no_match(/backstage_emails/, content)
+      assert RubyVM::InstructionSequence.compile(content)
+    end
+    assert_match(/update!\(allow_backstage: true\)/, output)
+    assert_no_match(/backstage:\n\s+emails:/, output)
   end
 
   private
