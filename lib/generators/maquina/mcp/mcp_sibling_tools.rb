@@ -40,7 +40,25 @@ module Maquina
           [sibling, "test/models/mcp/tools/#{sibling}_test.rb"]
         ]
 
-        files.map { |owner, path| install_mcp_sibling_file(owner, path, write: write) }.any?
+        written = files.map { |owner, path| install_mcp_sibling_file(owner, path, write: write) }
+        (written + install_mcp_feature_tests(sibling)).any?
+      end
+
+      # Host-app tests for a feature a sibling's tool file gained after it
+      # first shipped, as [test path, text the tool file has once it has the
+      # feature]. An app whose tool file predates the feature gets no test that
+      # would fail against it.
+      FEATURE_TESTS = {
+        solid_errors: [["test/models/mcp/tools/solid_errors_filters_test.rb", "def self.list_failures(scope:, limit: 20, user_id: nil"]]
+      }.freeze
+
+      def install_mcp_feature_tests(sibling)
+        tool = File.join(destination_root, "app/models/mcp/tools/#{sibling}.rb")
+        return [] unless File.exist?(tool)
+
+        FEATURE_TESTS.fetch(sibling.to_sym, []).map do |path, marker|
+          File.read(tool).include?(marker) && install_mcp_sibling_file(sibling, path, write: false)
+        end
       end
 
       # The write tools each sibling's --mcp-write adds.

@@ -1,0 +1,22 @@
+Description:
+  Tags every error Solid Errors records with who and where it happened: the
+  request's id, method and path, and the signed-in user's and account's ids
+  (ids only, no email). Needs maquina:solid_errors; a new install of
+  maquina:solid_errors already includes it, so run this in an app installed
+  before 0.11.
+
+  Adds config/initializers/error_context.rb, a Rails error reporter
+  middleware that reads Current when the error is reported, so it sees a
+  Current.account set late by a tenant scope and covers jobs and controllers
+  that do not inherit ApplicationController. It gives the MCP tool
+  list_failures (and bin/failures) user_id, account_id and since filters.
+
+  Nothing maquina:solid_errors would overwrite is touched. The query and tool
+  files (app/agents/errors_query.rb, failure_triage.rb, list_failures_tool.rb,
+  app/models/mcp/tools/solid_errors.rb) are replaced only when they are
+  exactly what an earlier release wrote; an edited one is kept and listed
+  after the install. The filters' test goes in its own file,
+  test/models/mcp/tools/solid_errors_filters_test.rb.
+
+Examples:
+  rails g maquina:error_context
