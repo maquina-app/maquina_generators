@@ -56,8 +56,12 @@ module Assistant::Exchange::Answerable
     Nexo::Session.new(agent, "user-#{user_id}")
   end
 
+  # The date and time come along so "hoy" or "mañana" mean the user's day, not
+  # whatever the model last learned; Time.zone is the app's, or the account's
+  # where the answer runs in it.
   def prompt_text
-    JSON.generate({page:, on_screen: context["on_screen"], errors: context["errors"], question:,
+    JSON.generate({now: Time.current.strftime("%A %Y-%m-%d %H:%M"), time_zone: Time.zone.tzinfo.name,
+                   page:, on_screen: context["on_screen"], errors: context["errors"], question:,
                    locale: I18n.locale}.compact_blank)
   end
 

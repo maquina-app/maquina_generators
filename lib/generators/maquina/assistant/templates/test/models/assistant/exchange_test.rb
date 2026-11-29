@@ -18,6 +18,17 @@ class Assistant::ExchangeTest < ActiveSupport::TestCase
     assert_operator exchange.tokens_used, :>, 0
   end
 
+  test "the agent is told the date and time" do
+    stub_replies gate("how_to"), answer({paragraph: "-"}, sources: [])
+    now = Time.utc(2026, 11, 30, 3)
+
+    travel_to(now) { perform_enqueued_jobs { ask("What do I have tomorrow?") } }
+
+    sent = JSON.parse(Message.where(role: "user").last.content)
+    assert_equal now.in_time_zone.strftime("%A %Y-%m-%d %H:%M"), sent["now"]
+    assert_equal Time.zone.tzinfo.name, sent["time_zone"]
+  end
+
   test "an answer names the guide sections it cites and the account tools it ran" do
     exchange = @user.assistant_exchanges.create!(question: "?", verdict: :answered,
       sources: ["invite-your-team", "order_status", "gone#section"], tools: %w[search_guide order_status order_status])

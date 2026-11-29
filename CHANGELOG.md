@@ -23,6 +23,7 @@ All notable changes to this project will be documented in this file.
   - A question the assistant couldn't answer, or one asking to report something, gets a confirm card that quotes it; nothing goes to support without its button.
   - Under the box, the panel shows the character count and today's questions, including the off-topic ones.
   - A Beta badge sits beside the title.
+  - The agent's message carries the current date and time and the time zone (`now`, `time_zone`), and its instructions say to take "today" or "tomorrow" from there, never from what the model remembers.
   - The backstage adds a "sent to support" count per account, and the pages asked about most with how many went unanswered.
 - `maquina:assistant_tool NAME`: adds a read-only tool for the assistant, with its test.
 
