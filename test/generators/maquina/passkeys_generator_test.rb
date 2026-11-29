@@ -214,7 +214,7 @@ class Maquina::Generators::PasskeysGeneratorTest < Rails::Generators::TestCase
     run_generator
 
     assert_file "config/initializers/rack_attack.rb", /Rack::Attack\.throttle\("passkey\/ip", limit: 20, period: 1\.minute\)/
-    assert_file "config/initializers/rack_attack.rb", /\(req\.env\["action_dispatch\.remote_ip"\]&\.to_s \|\| req\.ip\) if req\.path\.start_with\?\("\/session\/passkey"\)/
+    assert_file "config/initializers/rack_attack.rb", /^  req\.env\["action_dispatch\.remote_ip"\]&\.to_s \|\| req\.ip if req\.path\.start_with\?\("\/session\/passkey"\)/
   end
 
   test "running twice changes nothing" do

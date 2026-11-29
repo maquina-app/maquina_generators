@@ -201,7 +201,7 @@ module Maquina
           # general throttle above — one page with a dozen violations would spend a
           # reader's budget — and capped on their own.
           Rack::Attack.throttle("csp/ip", limit: #{THROTTLE_LIMIT}, period: #{THROTTLE_PERIOD}) do |req|
-            (req.env["action_dispatch.remote_ip"]&.to_s || req.ip) if req.path == "#{options[:path]}" && req.post?
+            req.env["action_dispatch.remote_ip"]&.to_s || req.ip if req.path == "#{options[:path]}" && req.post?
           end
         RUBY
       end
