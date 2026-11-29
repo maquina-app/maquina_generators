@@ -1,0 +1,97 @@
+<%% content_for :title, t("backstage.problem_reports.show.title") %>
+<%%# One report: who sent it, from where, and the errors they hit just before.
+    Times are UTC, like the rest of the backstage. %>
+<div class="py-8 space-y-6">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="min-w-0">
+      <%%= link_to t("backstage.problem_reports.show.back"), backstage_problem_reports_path(status: ("resolved" if @problem_report.resolved?)),
+            class: "text-sm text-muted-foreground hover:text-foreground" %>
+      <h1 class="mt-1 text-2xl text-foreground"><%%= t("backstage.problem_reports.show.title") %></h1>
+      <p class="mt-1 text-sm text-muted-foreground">
+        <%%= @problem_report.created_at.utc.strftime("%Y-%m-%d %H:%M") %> UTC ·
+        <%%= t("backstage.problem_reports.show.#{@problem_report.resolved? ? "resolved" : "unresolved"}") %>
+      </p>
+    </div>
+
+    <%% if @problem_report.resolved? %>
+      <%%= button_to t("backstage.problem_reports.show.reopen"), backstage_problem_report_resolution_path(@problem_report),
+            method: :delete, data: {component: "button", variant: "outline"} %>
+    <%% else %>
+      <%%= button_to t("backstage.problem_reports.show.resolve"), backstage_problem_report_resolution_path(@problem_report),
+            data: {component: "button", variant: "primary"} %>
+    <%% end %>
+  </div>
+
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+    <%%= render "components/card", css_classes: "lg:col-span-2" do %>
+      <%%= render "components/card/header" do %>
+        <%%= render "components/card/title", text: t("backstage.problem_reports.show.message") %>
+      <%% end %>
+      <%%= render "components/card/content" do %>
+        <p class="whitespace-pre-line break-words text-sm text-foreground"><%%= @problem_report.message %></p>
+      <%% end %>
+    <%% end %>
+
+    <%%= render "components/card" do %>
+      <%%= render "components/card/header" do %>
+        <%%= render "components/card/title", text: t("backstage.problem_reports.show.details") %>
+      <%% end %>
+      <%%= render "components/card/content" do %>
+        <dl class="space-y-3 text-sm">
+          <div>
+            <dt class="text-muted-foreground"><%%= t("backstage.problem_reports.show.reporter") %></dt>
+            <dd class="text-foreground"><%%= @problem_report.user.name.presence || @problem_report.user.email_address %></dd>
+            <dd class="break-all text-muted-foreground"><%%= @problem_report.user.email_address %></dd>
+          </div>
+<% if accounts? -%>
+          <div>
+            <dt class="text-muted-foreground"><%%= t("backstage.problem_reports.show.account") %></dt>
+            <dd class="text-foreground"><%%= @problem_report.account.name %></dd>
+          </div>
+<% end -%>
+          <div>
+            <dt class="text-muted-foreground"><%%= t("backstage.problem_reports.show.page") %></dt>
+            <dd class="font-mono break-all text-foreground"><%%= @problem_report.path.presence || "—" %></dd>
+          </div>
+          <div>
+            <dt class="text-muted-foreground"><%%= t("backstage.problem_reports.show.request_id") %></dt>
+            <dd class="font-mono break-all text-foreground"><%%= @problem_report.request_id.presence || "—" %></dd>
+          </div>
+          <div>
+            <dt class="text-muted-foreground"><%%= t("backstage.problem_reports.show.browser") %></dt>
+            <dd class="break-words text-foreground"><%%= @problem_report.user_agent.presence || "—" %></dd>
+          </div>
+        </dl>
+      <%% end %>
+    <%% end %>
+  </div>
+
+  <%%= render "components/card" do %>
+    <%%= render "components/card/header" do %>
+      <%%= render "components/card/title", text: t("backstage.problem_reports.show.errors") %>
+      <%%= render "components/card/description", text: t("backstage.problem_reports.show.errors_description",
+            minutes: ProblemReport::FAILURE_WINDOW.in_minutes.to_i) %>
+    <%% end %>
+    <%%= render "components/card/content" do %>
+      <%% if @failures.empty? %>
+        <p class="text-sm text-muted-foreground"><%%= t("backstage.problem_reports.show.no_errors") %></p>
+      <%% else %>
+        <ul class="space-y-2 text-sm">
+          <%% @failures.each do |fingerprint, error| %>
+            <li>
+              <%% if error %>
+                <%%= link_to "<%= options[:prefix] %>/errors/#{error.id}", class: "font-medium text-foreground underline-offset-4 hover:underline" do %>
+                  <span class="font-mono"><%%= error.exception_class %></span>
+                <%% end %>
+                <span class="text-muted-foreground"><%%= error.message.to_s.truncate(160) %></span>
+              <%% else %>
+                <span class="font-mono text-muted-foreground"><%%= fingerprint.first(12) %></span>
+                <span class="text-muted-foreground"><%%= t("backstage.problem_reports.show.error_gone") %></span>
+              <%% end %>
+            </li>
+          <%% end %>
+        </ul>
+      <%% end %>
+    <%% end %>
+  <%% end %>
+</div>

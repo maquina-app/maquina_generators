@@ -1,0 +1,55 @@
+en:
+  problem_reports:
+    new:
+      title: Report a problem
+      description: Tell us what you were doing and what went wrong. We'll see the page you were on and any error it raised.
+    form:
+      message: What happened?
+      message_hint: For example, what you clicked and what you expected to see.
+      submit: Send report
+    create:
+      sent: Thanks. Your report reached support.
+      rate_limited: You've sent several reports in a few minutes. Try again in a moment.
+  activerecord:
+    attributes:
+      problem_report:
+        message: Description
+  backstage:
+    problem_reports:
+      index:
+        title: Reports
+        description: Problems users reported from the app, newest first. Unlike the overview, these name the reporter.
+        filter: Status
+        unresolved: Open
+        resolved: Resolved
+        empty:
+          unresolved: No open reports
+          resolved: No resolved reports
+        reported_at: Reported
+        reporter: Reporter
+        message: Message
+        page: Page
+        errors: Errors
+      show:
+        title: Problem report
+        back: All reports
+        unresolved: Open
+        resolved: Resolved
+        resolve: Mark resolved
+        reopen: Reopen
+        message: What they wrote
+        details: Details
+        reporter: Reporter
+        account: Account
+        page: Page
+        request_id: Request id
+        browser: Browser
+        errors: Errors before the report
+        errors_description: Errors this user hit in the %{minutes} minutes before reporting.
+        no_errors: None recorded.
+        error_gone: no longer in Solid Errors
+      resolutions:
+        create:
+          resolved: Report resolved.
+        destroy:
+          reopened: Report reopened.

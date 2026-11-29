@@ -1,0 +1,55 @@
+es:
+  problem_reports:
+    new:
+      title: Reportar un problema
+      description: Cuéntanos qué estabas haciendo y qué salió mal. Veremos la página en la que estabas y cualquier error que haya ocurrido.
+    form:
+      message: ¿Qué pasó?
+      message_hint: Por ejemplo, en qué hiciste clic y qué esperabas ver.
+      submit: Enviar reporte
+    create:
+      sent: Gracias. Tu reporte llegó a soporte.
+      rate_limited: Enviaste varios reportes en pocos minutos. Intenta de nuevo en un momento.
+  activerecord:
+    attributes:
+      problem_report:
+        message: Descripción
+  backstage:
+    problem_reports:
+      index:
+        title: Reportes
+        description: Problemas que reportaron los usuarios desde la app, los más recientes primero. A diferencia del resumen, aquí aparece quién reportó.
+        filter: Estado
+        unresolved: Abiertos
+        resolved: Resueltos
+        empty:
+          unresolved: No hay reportes abiertos
+          resolved: No hay reportes resueltos
+        reported_at: Reportado
+        reporter: Quién reportó
+        message: Mensaje
+        page: Página
+        errors: Errores
+      show:
+        title: Reporte de un problema
+        back: Todos los reportes
+        unresolved: Abierto
+        resolved: Resuelto
+        resolve: Marcar como resuelto
+        reopen: Reabrir
+        message: Lo que escribió
+        details: Detalles
+        reporter: Quién reportó
+        account: Cuenta
+        page: Página
+        request_id: Id de la solicitud
+        browser: Navegador
+        errors: Errores antes del reporte
+        errors_description: Errores de este usuario en los %{minutes} minutos antes de reportar.
+        no_errors: Ninguno registrado.
+        error_gone: ya no está en Solid Errors
+      resolutions:
+        create:
+          resolved: Reporte resuelto.
+        destroy:
+          reopened: Reporte reabierto.

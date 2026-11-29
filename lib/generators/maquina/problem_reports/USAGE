@@ -1,0 +1,23 @@
+Description:
+  Lets signed-in users report a problem and lists the reports in the
+  backstage. Needs the app's sign-in (maquina:clave or maquina:registration)
+  and a backstage (maquina:security or maquina:solid_errors), which it puts
+  behind that sign-in.
+
+  Installs the ProblemReport model and its migration (message, page path
+  without its query, request id, user agent, resolved_at), has_many
+  :problem_reports on User, ProblemReportsController (new and create at
+  <path>, rate limited), a form partial that also fits in a dialog, the
+  backstage Reports tab (open and resolved lists, a page per report that
+  names the reporter, resolve and reopen), English and Spanish locales and
+  tests. When a report is made, the fingerprints of the errors Solid Errors
+  recorded for that user in the last 30 minutes are copied onto it.
+
+  With maquina:mcp installed, it also writes the admin-only MCP tools
+  list_problem_reports and get_problem_report (ids, never a name or an
+  email), plus resolve_problem_report with --mcp-write. Anything it cannot
+  place safely is listed after the install instead of being forced.
+
+Examples:
+  rails g maquina:problem_reports --prefix /admin
+  rails g maquina:problem_reports --prefix /admin --path /report --mcp-write

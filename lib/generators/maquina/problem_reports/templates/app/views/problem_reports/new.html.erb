@@ -1,0 +1,14 @@
+<%# The page a user reports a problem from: the link on an error page, or a
+    dialog's fallback. The form also fits in a dialog on its own. %>
+<div class="mx-auto w-full max-w-lg px-4 py-8">
+  <%= render "components/card" do %>
+    <%= render "components/card/header" do %>
+      <%= render "components/card/title", text: t("problem_reports.new.title") %>
+      <%= render "components/card/description", text: t("problem_reports.new.description") %>
+    <% end %>
+    <%= render "components/card/content" do %>
+      <%= tag.p(flash[:alert], class: "mb-4 text-sm text-destructive", role: "alert") if flash[:alert] %>
+      <%= render "problem_reports/form", problem_report: @problem_report %>
+    <% end %>
+  <% end %>
+</div>

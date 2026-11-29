@@ -1,0 +1,56 @@
+<% content_for :title, t("backstage.problem_reports.index.title") %>
+<%# What users reported, newest first. Unlike the overview, this page names
+    the reporter: they sent the report to support on purpose. %>
+<div class="py-8 space-y-6">
+  <div>
+    <h1 class="text-2xl text-foreground"><%= t("backstage.problem_reports.index.title") %></h1>
+    <p class="mt-1 text-sm text-muted-foreground"><%= t("backstage.problem_reports.index.description") %></p>
+  </div>
+
+  <nav class="flex gap-2" aria-label="<%= t("backstage.problem_reports.index.filter") %>">
+    <% {unresolved: nil, resolved: "resolved"}.each do |status, param| %>
+      <%= link_to backstage_problem_reports_path(status: param),
+            data: {component: "button", variant: (@resolved == param.present?) ? "primary" : "outline", size: "sm"},
+            "aria-current": ("page" if @resolved == param.present?) do %>
+        <%= t("backstage.problem_reports.index.#{status}") %>
+        <span class="tabular-nums"><%= number_with_delimiter(@counts[status]) %></span>
+      <% end %>
+    <% end %>
+  </nav>
+
+  <% if @problem_reports.empty? %>
+    <%= empty_state(title: t("backstage.problem_reports.index.empty.#{@resolved ? "resolved" : "unresolved"}"),
+          icon: :check_circle, size: :default) %>
+  <% else %>
+    <%= render "components/card" do %>
+      <%= render "components/card/content", spacing: :full do %>
+        <div class="overflow-x-auto">
+          <%= render "components/table", container: false, "aria-label": t("backstage.problem_reports.index.title") do %>
+            <%= render "components/table/header" do %>
+              <%= render "components/table/row" do %>
+                <%= render "components/table/head", text: t("backstage.problem_reports.index.reported_at") %>
+                <%= render "components/table/head", text: t("backstage.problem_reports.index.reporter") %>
+                <%= render "components/table/head", text: t("backstage.problem_reports.index.message") %>
+                <%= render "components/table/head", text: t("backstage.problem_reports.index.page") %>
+                <%= render "components/table/head", text: t("backstage.problem_reports.index.errors"), css_classes: "text-right" %>
+              <% end %>
+            <% end %>
+            <%= render "components/table/body" do %>
+              <% @problem_reports.each do |report| %>
+                <%= render "components/table/row" do %>
+                  <%= render "components/table/cell", css_classes: "whitespace-nowrap" do %>
+                    <%= link_to report.created_at.utc.strftime("%Y-%m-%d %H:%M"), backstage_problem_report_path(report), class: "font-medium text-foreground underline-offset-4 hover:underline" %>
+                  <% end %>
+                  <%= render "components/table/cell", text: report.user.name.presence || report.user.email_address %>
+                  <%= render "components/table/cell", css_classes: "max-w-md whitespace-normal", text: report.message.truncate(140) %>
+                  <%= render "components/table/cell", css_classes: "font-mono whitespace-normal break-all", text: report.path.presence || "—" %>
+                  <%= render "components/table/cell", css_classes: "text-right tabular-nums", text: report.error_fingerprints.size %>
+                <% end %>
+              <% end %>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

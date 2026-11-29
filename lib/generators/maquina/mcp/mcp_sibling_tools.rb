@@ -4,13 +4,13 @@ module Maquina
   module Generators
     # The MCP tool files the operational generators ship, shared by both sides
     # of the install-order contract: each sibling generator (solid_errors,
-    # solid_queue, security, csp_reports) installs its own file when
+    # solid_queue, security, csp_reports, problem_reports) installs its own file when
     # app/models/mcp/tools.rb exists, and maquina:mcp installs the file of every
     # sibling whose marker it finds. Either order ends in the same files.
     #
     # Every method is private: a public method on a generator is a Thor step.
     module McpSiblingTools
-      SIBLINGS = %i[solid_errors solid_queue security csp_reports].freeze
+      SIBLINGS = %i[solid_errors solid_queue security csp_reports problem_reports].freeze
       GENERATORS_ROOT = File.expand_path("..", __dir__)
 
       # Files a sibling's tools call into, as [owning generator, path].
@@ -18,7 +18,8 @@ module Maquina
         solid_errors: %w[error_redactor errors_query failure_triage].map { |name| [:solid_errors, "app/agents/#{name}.rb"] },
         solid_queue: [[:solid_errors, "app/agents/error_redactor.rb"]],
         security: [],
-        csp_reports: []
+        csp_reports: [],
+        problem_reports: []
       }.freeze
 
       private
@@ -66,7 +67,8 @@ module Maquina
         solid_errors: %w[resolve_failure],
         solid_queue: %w[retry_failed_job discard_failed_job],
         security: %w[unban_address],
-        csp_reports: []
+        csp_reports: [],
+        problem_reports: %w[resolve_problem_report]
       }.freeze
 
       # --mcp-write was asked for, but the sibling's tool file was already
@@ -93,6 +95,7 @@ module Maquina
         when :csp_reports
           mcp_host_file?("db/security_schema.rb") &&
             File.read(File.join(destination_root, "db/security_schema.rb")).include?(%("csp_violations"))
+        when :problem_reports then mcp_host_file?("app/models/problem_report.rb")
         end
       end
 
