@@ -1,0 +1,8 @@
+<%# locals: (**html_options) %>
+<%# A button that opens the assistant panel, only where the assistant is on. The
+    drawer's own trigger, pointed at the assistant's drawer. %>
+<% if Assistant.enabled_for?(Current.user) %>
+  <%= render "components/drawer/trigger", for_id: "drawer-provider-assistant", variant: :outline, size: :sm, **html_options do %>
+    <%= t("assistant.panel.open") %>
+  <% end %>
+<% end %>

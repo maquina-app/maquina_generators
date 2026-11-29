@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- `maquina:assistant` generator: an in-app help assistant on Nexo and ruby_llm. Signed-in users ask how to do something, why the app won't let them, or what a message means.
+  - Five checks, each failing closed:
+    - intake limits and placeholders for every name and identifier, kept in an encrypted per-user vault;
+    - a classifier call that stops off-topic questions before the agent;
+    - a read-only agent whose only sources are the guide and the app's tools;
+    - an answer check: cited sources read this turn, links only to the guide or given records, only issued placeholders;
+    - per-account counts and a switch in the backstage.
+  - Defaults to Ollama Cloud with DeepSeek V4.1 Flash (`--provider`, `--model`). The key goes in credentials.
+  - Panel in a maquina_components drawer, answers over Turbo Streams, hand-off to `maquina:problem_reports`, a daily purge after 30 days quiet, EN/ES copy, and tests that script the model with `RubyLLM::TestHelper`.
+- `maquina:assistant_tool NAME`: adds a read-only tool for the assistant, with its test.
+
 ## [0.12.0] - 2026-11-28
 
 ### Added

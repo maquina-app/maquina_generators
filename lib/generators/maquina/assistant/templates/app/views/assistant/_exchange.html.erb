@@ -1,0 +1,31 @@
+<%# locals: (exchange:) %>
+<%# One question and what became of it. Replaced when the answer arrives
+    (Assistant::Exchange#broadcast_exchange). Names come back filled in from the
+    user's vault: the stored text only has placeholders. %>
+<%= tag.div id: dom_id(exchange), class: "grid gap-2", data: {assistant_panel_target: "exchange"}, aria: {busy: (true if exchange.pending? && !exchange.stalled?)} do %>
+  <p class="sr-only"><%= t("assistant.exchange.you") %></p>
+  <p class="justify-self-end max-w-[90%] rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground whitespace-pre-line"><%= exchange.vault.fill(exchange.question) %></p>
+
+  <div class="max-w-[95%] rounded-lg bg-muted px-3 py-2 text-sm text-foreground grid gap-2">
+    <p class="sr-only"><%= t("assistant.exchange.assistant") %></p>
+    <% case exchange.stalled? ? "failed" : exchange.verdict %>
+    <% when "pending" %>
+      <p class="text-muted-foreground"><%= t("assistant.exchange.checking") %></p>
+      <div id="<%= dom_id(exchange) %>_progress" class="flex flex-wrap gap-1"></div>
+    <% when "answered" %>
+      <%= render "assistant/answer", exchange: %>
+    <% when "off_topic" %>
+      <p><%= t("assistant.exchange.off_topic") %></p>
+    <% when "limited" %>
+      <p><%= t("assistant.exchange.limited.#{exchange.limit_reason}", count: Assistant::DAILY_QUESTIONS, max: Assistant::MAX_QUESTION) %></p>
+    <% when "no_source", "failed" %>
+      <p><%= t("assistant.exchange.#{exchange.verdict}") %></p>
+      <% if defined?(ProblemReport) %>
+        <%= button_to t("assistant.exchange.handoff"), assistant_exchange_handoff_path(exchange),
+              data: {component: "button", variant: "outline", size: "sm"}, form: {class: "contents"} %>
+      <% end %>
+    <% when "handed_off" %>
+      <p><%= t("assistant.exchange.handed_off") %></p>
+    <% end %>
+  </div>
+<% end %>

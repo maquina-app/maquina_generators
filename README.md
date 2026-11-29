@@ -617,6 +617,33 @@ bin/rails db:migrate
 
 ---
 
+### Assistant -- In-App Help on Nexo
+
+**Assistant** adds a help panel where signed-in users ask how to do something, why the app won't let them, or what a message means. It runs on [Nexo](https://maquina.app/documentation/nexo/) and ruby_llm, with any provider ruby_llm supports (`--provider`, default `ollama_cloud`; `--model`, default `deepseek-v4.1-flash`).
+
+Each question goes through five checks, and each one refuses when it is unsure:
+
+1. **Intake (in the app).** Length, 20 questions per user per day, a pause after 3 off-topic ones, and a monthly token cap per account. Every name the app knows in the account (`Assistant::Directory`) and every RFC, CURP, CLABE, email, phone, container number and UUID is swapped for a placeholder such as `[[cliente_1]]` before anything leaves the app. The placeholders live in an encrypted vault per user and are filled back in on the server.
+2. **Classifier.** A small, separate call that sees only the scrubbed question and the page. Anything off topic stops here, with fixed text, before the agent runs.
+3. **A read-only agent** (`AssistantAgent`, `permissions :read_only`, no file tools). Its only sources are the guide (`search_guide`, `read_guide_section` over `Assistant::Guide`) and the tools in `app/models/assistant/tools/`.
+4. **Answer check** (`Assistant::Reply`). The answer is a JSON object the app renders itself. It is shown only if every source it cites was read in that turn, every link goes to a guide section or a record the agent was given, and every placeholder was issued. Anything else is replaced by fixed text, with an offer to send the question to support (`maquina:problem_reports`).
+5. **Counts in the backstage**, at `<prefix>/assistant`, where it is turned on per account.
+
+#### Usage
+
+```bash
+bundle add nexo_ai
+bin/rails g ruby_llm:install
+bin/rails g nexo:install
+bin/rails g maquina:assistant --prefix /admin
+bin/rails db:migrate
+bin/rails g maquina:assistant_tool order_status --description "Why an order can't ship yet"
+```
+
+Put the key in credentials as `assistant.api_key` (and optionally `assistant.model`); without a key the panel never shows. Describe the app in `config/assistant/scope.md`, and fill in `Assistant::Directory` and `Assistant::Guide`. Conversations that go quiet for 30 days are deleted by a daily job; the counts stay. The generated tests script the model with `RubyLLM::TestHelper`, so they make no HTTP calls.
+
+---
+
 ### App -- Full Application Setup (Orchestrator)
 
 **App** is a meta-generator that sets up a complete Rails application in one command. Run it after `rails new myapp --css tailwind`.

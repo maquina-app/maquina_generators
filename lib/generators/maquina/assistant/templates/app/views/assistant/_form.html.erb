@@ -1,0 +1,19 @@
+<%# locals: (page:, record: nil) %>
+<%# The question form, replaced blank after each question. assistant-panel
+    adds the screen's error messages before it submits (#collect), and keeps a
+    question being typed through a page refresh's morph (#keep). %>
+<%= form_with url: assistant_exchanges_path, id: "assistant_form", class: "grid gap-2 w-full", data: {component: "form", action: "submit->assistant-panel#collect"} do |form| %>
+  <%= hidden_field_tag :page, page, id: nil %>
+  <%= hidden_field_tag :record, record, id: nil if record %>
+  <div data-form-part="group">
+    <%= label_tag :assistant_question, t("assistant.panel.label"), class: "sr-only" %>
+    <%= text_area_tag :question, nil, id: "assistant_question", rows: 3, required: true, maxlength: Assistant::MAX_QUESTION,
+          placeholder: t("assistant.panel.placeholder"), aria: {describedby: "assistant_question_hint"},
+          data: {component: "textarea", assistant_panel_target: "question",
+            action: "keydown.enter->assistant-panel#send turbo:before-morph-element->assistant-panel#keep"} %>
+  </div>
+  <div class="flex items-center justify-between gap-2">
+    <span id="assistant_question_hint" class="text-xs text-muted-foreground"><%= t("assistant.panel.hint", count: Assistant::DAILY_QUESTIONS) %></span>
+    <%= form.submit t("assistant.panel.send"), data: {component: "button", variant: "primary", size: "sm", assistant_panel_target: "submit"} %>
+  </div>
+<% end %>

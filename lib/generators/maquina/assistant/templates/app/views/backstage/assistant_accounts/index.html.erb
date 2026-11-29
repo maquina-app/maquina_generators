@@ -1,0 +1,55 @@
+<% content_for :title, t("backstage.assistant_accounts.index.title") %>
+<%# The assistant per account: on or off, and this month's questions by outcome
+    and tokens against the cap. Counts only. %>
+<div class="py-8 space-y-6">
+  <div>
+    <h1 class="text-2xl text-foreground"><%= t("backstage.assistant_accounts.index.title") %></h1>
+    <p class="mt-1 text-sm text-muted-foreground"><%= t("backstage.assistant_accounts.index.description", cap: number_with_delimiter(Assistant::MONTHLY_TOKENS)) %></p>
+    <% unless Assistant.available? %>
+      <p class="mt-2 text-sm text-muted-foreground"><%= t("backstage.assistant_accounts.index.unavailable") %></p>
+    <% end %>
+  </div>
+
+  <% if @accounts.empty? %>
+    <%= empty_state(title: t("backstage.assistant_accounts.index.empty"), icon: :inbox, size: :default) %>
+  <% else %>
+    <%= render "components/card" do %>
+      <%= render "components/card/content", spacing: :full do %>
+          <%= render "components/table", "aria-label": t("backstage.assistant_accounts.index.title") do %>
+            <%= render "components/table/header" do %>
+              <%= render "components/table/row" do %>
+                <%= render "components/table/head", text: t("backstage.assistant_accounts.index.account") %>
+                <% %w[answered off_topic no_source failed limited].each do |verdict| %>
+                  <%= render "components/table/head", text: t("backstage.assistant_accounts.index.verdicts.#{verdict}"), css_classes: "text-right" %>
+                <% end %>
+                <%= render "components/table/head", text: t("backstage.assistant_accounts.index.tokens"), css_classes: "text-right" %>
+                <%= render "components/table/head", text: t("backstage.assistant_accounts.index.status") %>
+              <% end %>
+            <% end %>
+            <%= render "components/table/body" do %>
+              <% @accounts.each do |account| %>
+                <%= render "components/table/row" do %>
+                  <%= render "components/table/cell", css_classes: "font-medium", text: account.name %>
+                  <% %w[answered off_topic no_source failed limited].each do |verdict| %>
+                    <%= render "components/table/cell", css_classes: "text-right tabular-nums", text: number_with_delimiter(@counts.fetch([account.id, verdict], 0)) %>
+                  <% end %>
+                  <%= render "components/table/cell", css_classes: "text-right tabular-nums", text: number_with_delimiter(@tokens.fetch(account.id, 0)) %>
+                  <%= render "components/table/cell" do %>
+                    <% if account.assistant_enabled? %>
+                      <%= button_to t("backstage.assistant_accounts.index.turn_off"), backstage_assistant_account_activation_path(account),
+                            method: :delete, "aria-label": t("backstage.assistant_accounts.index.turn_off_for", account: account.name),
+                            data: {component: "button", variant: "outline", size: "sm"} %>
+                    <% else %>
+                      <%= button_to t("backstage.assistant_accounts.index.turn_on"), backstage_assistant_account_activation_path(account),
+                            "aria-label": t("backstage.assistant_accounts.index.turn_on_for", account: account.name),
+                            data: {component: "button", variant: "primary", size: "sm"} %>
+                    <% end %>
+                  <% end %>
+                <% end %>
+              <% end %>
+            <% end %>
+          <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

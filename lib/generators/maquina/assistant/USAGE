@@ -1,0 +1,30 @@
+Description:
+  Adds an in-app help assistant on Nexo: a panel where signed-in users ask how
+  to do something, why the app won't let them, or what a message means. Needs
+  the app's sign-in (maquina:clave or maquina:registration), an Account, a
+  backstage (maquina:security or maquina:solid_errors), and Nexo with
+  ruby_llm's chat tables:
+
+    bundle add nexo_ai
+    bin/rails g ruby_llm:install
+    bin/rails g nexo:install
+
+  Every question goes through five checks, and each refuses when unsure:
+  limits and placeholders in the app (names and identifiers never leave it), a
+  classifier call that stops anything off topic before the agent runs, a
+  read-only agent whose only sources are the guide and the app's tools, a
+  check that the answer cites only what it read and links only to the app, and
+  counts in the backstage, where the assistant is turned on per account.
+
+  Installs the tables (Nexo's thread columns, the per-account switch, the
+  placeholder vaults, the exchanges), Assistant::Exchange and its checks,
+  Assistant::Vault, Assistant::Reply, AssistantAgent, two guide tools, the
+  panel (a maquina_components drawer) and its Stimulus controllers, the
+  backstage page, a daily purge of quiet conversations, EN/ES copy and tests.
+  The provider key goes in credentials (assistant.api_key). Fill in
+  config/assistant/scope.md, Assistant::Directory and Assistant::Guide for the
+  app, and add tools with maquina:assistant_tool.
+
+Examples:
+  rails g maquina:assistant --prefix /admin
+  rails g maquina:assistant --prefix /backstage --path /asistente

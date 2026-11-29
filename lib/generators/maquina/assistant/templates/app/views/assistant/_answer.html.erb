@@ -1,0 +1,20 @@
+<%# locals: (exchange:) %>
+<%# An answer that passed Assistant::Reply: paragraphs, lists and links the app
+    builds itself, to a guide section or to a record on the user's account. %>
+<% vault = exchange.vault %>
+<% exchange.answer.each do |block| %>
+  <% if block["paragraph"] %>
+    <p class="whitespace-pre-line"><%= vault.fill(block["paragraph"]) %></p>
+  <% elsif block["list"] %>
+    <ul class="list-disc pl-5 grid gap-1">
+      <% block["list"].each do |item| %><li><%= vault.fill(item) %></li><% end %>
+    </ul>
+  <% elsif (link = block["link"]) %>
+    <% to = Assistant::Guide.find(link["to"])&.url || Assistant.path_for(vault.record_for(link["to"])) %>
+    <% if to %>
+      <%= link_to vault.fill(link["text"]), to, class: "font-medium text-primary underline-offset-4 hover:underline" %>
+    <% else %>
+      <p><%= vault.fill(link["text"]) %></p>
+    <% end %>
+  <% end %>
+<% end %>

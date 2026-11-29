@@ -1,0 +1,61 @@
+es:
+  assistant:
+    panel:
+      title: Pregúntale a la app
+      description: Sobre cómo usar la app. Ve lo que tú puedes ver.
+      label: Tu pregunta
+      placeholder: ¿Cómo hago…? ¿Por qué no me deja…? ¿Qué significa…?
+      hint:
+        one: "%{count} pregunta al día · Enter envía, Shift+Enter, nueva línea"
+        other: "%{count} preguntas al día · Enter envía, Shift+Enter, nueva línea"
+      thread: Conversación con el asistente
+      send: Preguntar
+      open: Pregúntale a la app
+    exchange:
+      you: "Tú:"
+      assistant: "Asistente:"
+      checking: Revisando…
+      off_topic: Solo puedo ayudarte con la app — cómo hacer algo, por qué algo no te deja avanzar o qué significa un mensaje.
+      no_source: No encontré eso en la guía, así que no te lo puedo confirmar.
+      failed: No pude responder eso ahora.
+      handoff: Pasárselo a soporte
+      handed_off: Se lo pasamos a soporte. Ahí verás la respuesta.
+      limited:
+        empty: Escribe primero una pregunta.
+        too_long: Que no pase de %{max} caracteres.
+        daily:
+          one: Hoy ya hiciste %{count} pregunta. Intenta de nuevo mañana.
+          other: Hoy ya hiciste %{count} preguntas. Intenta de nuevo mañana.
+        paused: Las preguntas quedan en pausa hasta mañana. Eran sobre algo distinto a la app.
+        budget: El asistente descansa hasta el próximo mes.
+    handoff:
+      message: "Pregunta que el asistente no pudo responder: %{question}"
+    tools:
+      other: Consultó la app
+      search_guide: Buscó en la guía
+      read_guide_section: Leyó la guía
+  backstage:
+    assistant_accounts:
+      index:
+        title: Asistente
+        description: Las preguntas del mes por cuenta, por resultado, y los tokens usados. Cada cuenta puede usar %{cap} tokens al mes. Solo conteos.
+        unavailable: No hay llave del proveedor configurada, así que el asistente está apagado en todas las cuentas.
+        empty: Todavía no hay cuentas
+        account: Cuenta
+        tokens: Tokens
+        status: Asistente
+        turn_on: Encender
+        turn_on_for: Encender el asistente para %{account}
+        turn_off_for: Apagar el asistente para %{account}
+        turn_off: Apagar
+        verdicts:
+          answered: Respondidas
+          off_topic: Fuera de tema
+          no_source: Sin fuente
+          failed: Fallidas
+          limited: Limitadas
+      activations:
+        create:
+          done: El asistente está encendido para %{account}.
+        destroy:
+          done: El asistente está apagado para %{account}.
