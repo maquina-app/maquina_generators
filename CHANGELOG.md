@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-11-29
+
+### Fixed
+
+- `maquina:assistant`'s prompts, after a run against the real model (DeepSeek V4.1 Flash on Ollama Cloud):
+  - The classifier refused a question about the user's own permissions as off topic. `gate.md` now says questions about their role, access, or who can grant it are about the app.
+  - Asked something an earlier answer in the conversation covered, the agent answered from that history without reading its sources again, and the answer check refused it. `instructions.md` now asks for the sources to be read for every question.
+  - The agent wrote Markdown (`**bold**`), which the panel shows as typed. `instructions.md` now asks for plain text.
+
 ## [0.13.0] - 2026-11-29
 
 ### Added
