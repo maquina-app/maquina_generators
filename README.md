@@ -627,7 +627,7 @@ Each question goes through five checks, and each one refuses when it is unsure:
 2. **Classifier.** A small, separate call that sees only the scrubbed question and the page. Anything off topic stops here, with fixed text, before the agent runs.
 3. **A read-only agent** (`AssistantAgent`, `permissions :read_only`, no file tools). Its only sources are the guide (`search_guide`, `read_guide_section` over `Assistant::Guide`) and the tools in `app/models/assistant/tools/`.
 4. **Answer check** (`Assistant::Reply`). The answer is a JSON object the app renders itself. It is shown only if every source it cites was read in that turn, every link goes to a guide section or a record the agent was given, and every placeholder was issued. Anything else is replaced by fixed text, with an offer to send the question to support (`maquina:problem_reports`).
-5. **Counts in the backstage**, at `<prefix>/assistant`, where it is turned on per account.
+5. **Counts in the backstage**, at `<prefix>/assistant`, where it is turned on per account. It lists each account's questions by outcome, including those sent to support, and the pages asked about most, with how many went unanswered there: the guide sections still to write.
 
 #### Usage
 
@@ -639,6 +639,8 @@ bin/rails g maquina:assistant --prefix /admin
 bin/rails db:migrate
 bin/rails g maquina:assistant_tool order_status --description "Why an order can't ship yet"
 ```
+
+Each answer shows what it checked (the tools it ran, the guide pages it read) and a "Sources:" line linking the guide sections it cites. An off-topic refusal offers the questions in `assistant.exchange.suggestions` (empty until you add some), and a question it couldn't answer gets a card that quotes it and sends it to support only on the button.
 
 Put the key in credentials as `assistant.api_key` (and optionally `assistant.model`); without a key the panel never shows. Describe the app in `config/assistant/scope.md`, and fill in `Assistant::Directory` and `Assistant::Guide`. Conversations that go quiet for 30 days are deleted by a daily job; the counts stay. The generated tests script the model with `RubyLLM::TestHelper`, so they make no HTTP calls.
 

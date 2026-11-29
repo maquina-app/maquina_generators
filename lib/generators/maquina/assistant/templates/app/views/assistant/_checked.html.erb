@@ -1,0 +1,12 @@
+<%# locals: (exchange:) %>
+<%# What the answer checked, above it: the account tools it ran, then the guide
+    pages it cites ("Guía · Operación"). %>
+<% steps = exchange.checked_tools.map { |tool| t("assistant.tools.#{tool}", default: t("assistant.tools.other")) } +
+     exchange.guide_sources.map { |section| section.page ? t("assistant.exchange.guide_page", page: section.page) : t("assistant.exchange.guide") } %>
+<% if steps.any? %>
+  <ul class="flex flex-wrap gap-1.5" aria-label="<%= t("assistant.exchange.checked") %>">
+    <% steps.uniq.each do |step| %>
+      <li><%= render "assistant/chip", text: step %></li>
+    <% end %>
+  </ul>
+<% end %>

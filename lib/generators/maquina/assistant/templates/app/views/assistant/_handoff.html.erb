@@ -1,0 +1,17 @@
+<%# locals: (exchange:) %>
+<%# Support's card, under a question the assistant couldn't answer: nothing is
+    sent without Enviar. Cancelar folds it into its summary, and a refresh's
+    morph leaves it the way the user left it (assistant-panel#keepOpen). %>
+<details open class="group grid gap-2" data-action="turbo:before-morph-attribute->assistant-panel#keepOpen">
+  <summary class="w-fit cursor-pointer list-none group-open:hidden [&::-webkit-details-marker]:hidden"
+           data-component="button" data-variant="outline" data-size="sm"><%= t("assistant.exchange.handoff") %></summary>
+  <div class="grid gap-2 rounded-md border border-primary bg-card p-3 text-sm">
+    <p class="font-semibold"><%= t("assistant.exchange.handoff_confirm") %></p>
+    <blockquote class="border-l-2 border-border pl-2 text-muted-foreground"><%= t("assistant.exchange.handoff_quote", question: exchange.shown_vault.fill(exchange.question)) %></blockquote>
+    <div class="flex justify-end gap-2">
+      <button type="button" data-component="button" data-variant="outline" data-size="sm" data-action="assistant-panel#cancelHandoff"><%= t("assistant.exchange.handoff_cancel") %></button>
+      <%= button_to t("assistant.exchange.handoff_send"), assistant_exchange_handoff_path(exchange),
+            data: {component: "button", variant: "primary", size: "sm"}, form: {class: "contents"} %>
+    </div>
+  </div>
+</details>

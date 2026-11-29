@@ -1,0 +1,17 @@
+<%# locals: (exchange:) %>
+<%# Under an answer, what it rests on: each guide section it cites, as a link
+    the app builds (the leading "/" keeps any scheme out), and each account
+    tool by name. %>
+<%
+  sources = exchange.sources.uniq.map do |id|
+    if (section = Assistant::Guide.find(id))
+      link_to t("assistant.exchange.guide_source", page: section.page || t("assistant.exchange.guide"), title: section.title),
+        "/#{section.url.delete_prefix("/")}", class: "font-medium text-primary underline-offset-4 hover:underline"
+    else
+      t("assistant.sources.#{id}", default: t("assistant.sources.other"))
+    end
+  end
+%>
+<% if sources.any? %>
+  <p class="text-xs text-muted-foreground"><%= t("assistant.exchange.sources", count: sources.size) %> <%= safe_join(sources, " · ") %></p>
+<% end %>

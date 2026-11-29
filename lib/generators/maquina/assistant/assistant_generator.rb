@@ -51,6 +51,11 @@ module Maquina
         app/views/assistant/_exchange.html.erb
         app/views/assistant/_answer.html.erb
         app/views/assistant/_progress.html.erb
+        app/views/assistant/_chip.html.erb
+        app/views/assistant/_checked.html.erb
+        app/views/assistant/_sources.html.erb
+        app/views/assistant/_suggestions.html.erb
+        app/views/assistant/_handoff.html.erb
         app/views/assistant/_trigger.html.erb
         app/views/backstage/assistant_accounts/index.html.erb
         app/javascript/controllers/assistant_panel_controller.js

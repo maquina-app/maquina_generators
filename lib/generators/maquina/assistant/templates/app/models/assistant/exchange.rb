@@ -11,6 +11,10 @@ class Assistant::Exchange < ApplicationRecord
   INTENTS = %w[how_to why_not what_means report off_topic].freeze
   PAGE = %r{\A[a-z0-9_/]{1,100}#[a-z0-9_]{1,50}\z}
   MAX_ERRORS = 5
+  # How it read the guide; the panel names the guide pages it cites instead.
+  GUIDE_TOOLS = %w[search_guide read_guide_section].freeze
+  # Questions that reached the assistant and got no answer from it.
+  UNANSWERED = %w[no_source failed handed_off].freeze
   # An answer not back by then, its worker gone, reads as failed.
   STALL = 5.minutes
   TOKENS = arel_table[:input_tokens] + arel_table[:output_tokens]
@@ -23,6 +27,8 @@ class Assistant::Exchange < ApplicationRecord
   scope :today, -> { where(created_at: Time.current.all_day) }
   scope :this_month, -> { where(created_at: Time.current.all_month) }
   scope :chronologically, -> { order(:created_at, :id) }
+  # What counts against the day's questions: everything the limits let through.
+  scope :counted, -> { where.not(verdict: :limited) }
 
   def self.ask(question:, page: nil, path: nil, record: nil, errors: [])
     new(path:).tap do |exchange|
@@ -40,6 +46,15 @@ class Assistant::Exchange < ApplicationRecord
   def tokens_used = input_tokens + output_tokens
 
   def stalled? = pending? && created_at < STALL.ago
+
+  # The guide sections the answer cites, as Assistant::Guide finds them.
+  def guide_sources = sources.filter_map { |id| Assistant::Guide.find(id) }
+
+  # The account tools it ran to answer, once each.
+  def checked_tools = tools.uniq - GUIDE_TOOLS
+
+  # A question asking to report something, which goes straight to support's card.
+  def report? = intent == "report"
 
   def broadcast_exchange
     Turbo::StreamsChannel.broadcast_replace_to [user, :assistant], target: self,

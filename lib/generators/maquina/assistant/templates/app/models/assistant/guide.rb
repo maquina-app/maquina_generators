@@ -3,10 +3,14 @@
 # without sections the assistant can only answer from its tools.
 #
 # Replace .sections with the app's help as Sections: an id the model cites, a
-# title, the URL a link opens and the text. Until then it reads
-# config.x.assistant.guide, which is empty unless set (the tests set it).
+# title, the URL a link opens and the text, and optionally the help page it is
+# on, which the panel shows beside what an answer read ("Guide · Settings").
+# Until then it reads config.x.assistant.guide, which is empty unless set (the
+# tests set it).
 class Assistant::Guide
-  Section = Data.define(:id, :title, :url, :text)
+  Section = Data.define(:id, :title, :url, :text, :page) do
+    def initialize(page: nil, **) = super
+  end
   SEARCH_LIMIT = 5
 
   def self.sections = Array(Rails.configuration.x.assistant.guide)

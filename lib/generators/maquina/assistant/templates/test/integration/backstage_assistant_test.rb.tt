@@ -35,6 +35,30 @@ class BackstageAssistantTest < ActionDispatch::IntegrationTest
     assert_not @account.reload.assistant_enabled?
   end
 
+  test "the pages asked about most, with how many went unanswered" do
+    member = users(:backstage_member)
+    member.assistant_exchanges.create!(question: "?", page: "orders#show", verdict: :answered)
+    member.assistant_exchanges.create!(question: "?", page: "orders#show", verdict: :no_source)
+    member.assistant_exchanges.create!(question: "?", page: "invoices#index", verdict: :handed_off)
+    sign_in_as users(:backstage_operator)
+
+    get backstage_assistant_accounts_path
+
+    assert_select "table[aria-label=?] tbody tr", I18n.t("backstage.assistant_accounts.index.pages.title"), count: 2 do |rows|
+      assert_equal %w[orders#show 2 1], rows.first.css("td").map { |cell| cell.text.strip }
+      assert_equal %w[invoices#index 1 1], rows.last.css("td").map { |cell| cell.text.strip }
+    end
+  end
+
+  test "no page asked about yet shows an empty state" do
+    sign_in_as users(:backstage_operator)
+
+    get backstage_assistant_accounts_path
+
+    assert_select "table[aria-label=?]", I18n.t("backstage.assistant_accounts.index.pages.title"), count: 0
+    assert_select "*", text: I18n.t("backstage.assistant_accounts.index.pages.empty")
+  end
+
   test "anyone else gets not found" do
     sign_in_as users(:backstage_member)
 

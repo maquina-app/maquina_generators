@@ -14,7 +14,7 @@ module AssistantTestHelper
       @assistant_guide_before = Rails.configuration.x.assistant.guide
       Rails.configuration.x.assistant.guide = [
         Assistant::Guide::Section.new(id: "invite-your-team", title: "Invite your team", url: "/help#invite-your-team",
-          text: "Open Settings, then Team, and press Invite. The invitation lasts a week.")
+          text: "Open Settings, then Team, and press Invite. The invitation lasts a week.", page: "Team")
       ]
     end
     base.teardown do

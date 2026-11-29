@@ -12,11 +12,15 @@
         data: {outlet: nil, controller: "assistant-panel", action: "drawer:stateChanged->assistant-panel#focusQuestion",
           assistant_panel_return_focus_value: return_focus,
           assistant_panel_count_format_value: t("assistant.panel.count", count: "%{count}", max: "%{max}", left: "%{left}"),
+          assistant_panel_empty_count_format_value: t("assistant.panel.max", max: Assistant::MAX_QUESTION),
           assistant_panel_count_alert_format_value: t("assistant.panel.count_alert", left: "%{left}")} do %>
     <%= render "components/drawer", id: "assistant_drawer", side: :right, state: drawer_state("assistant_drawer"),
           aria_label: t("assistant.panel.title") do %>
       <%= render "components/drawer/header" do %>
-        <%= render "components/drawer/title", text: t("assistant.panel.title") %>
+        <%= render "components/drawer/title", css_classes: "flex items-center gap-2" do %>
+          <%= t("assistant.panel.title") %>
+          <%= render "components/badge", variant: :secondary, size: :sm do %><%= t("assistant.panel.beta") %><% end %>
+        <% end %>
         <%= render "components/drawer/description", text: t("assistant.panel.description") %>
       <% end %>
       <%= render "components/drawer/content" do %>

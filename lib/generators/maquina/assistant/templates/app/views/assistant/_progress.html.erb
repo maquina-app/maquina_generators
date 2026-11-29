@@ -1,2 +1,3 @@
 <%# locals: (tool:) %>
-<%= render "components/badge", variant: :outline, size: :sm do %><%= t("assistant.tools.#{tool}", default: t("assistant.tools.other")) %><% end %>
+<%# Appended while the answer is on its way, one per tool call (Answerable#record_tool). %>
+<%= render "assistant/chip", text: t("assistant.tools.#{tool}", default: t("assistant.tools.other")) %>

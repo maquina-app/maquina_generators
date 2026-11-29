@@ -16,6 +16,14 @@ All notable changes to this project will be documented in this file.
   - Defaults to Ollama Cloud with DeepSeek V4.1 Flash (`--provider`, `--model`). The key goes in credentials.
   - Needs maquina-components 0.8.2 or later: the panel is a drawer rendered from the layout, and earlier versions put the page inside its close button.
   - Panel in a maquina_components drawer, answers over Turbo Streams, hand-off to `maquina:problem_reports`, a daily purge after 30 days quiet, EN/ES copy, and tests that script the model with `RubyLLM::TestHelper`.
+  - The panel shows each answer's steps and sources:
+    - chips for the tools it ran and the guide pages it read;
+    - a "Sources:" line linking each guide section it cites.
+  - An off-topic refusal offers suggested questions (`assistant.exchange.suggestions`, empty until the app adds some).
+  - A question the assistant couldn't answer, or one asking to report something, gets a confirm card that quotes it; nothing goes to support without its button.
+  - Under the box, the panel shows the character count and today's questions, including the off-topic ones.
+  - A Beta badge sits beside the title.
+  - The backstage adds a "sent to support" count per account, and the pages asked about most with how many went unanswered.
 - `maquina:assistant_tool NAME`: adds a read-only tool for the assistant, with its test.
 
 ## [0.12.0] - 2026-11-28

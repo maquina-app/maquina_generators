@@ -18,6 +18,14 @@ class Assistant::ExchangeTest < ActiveSupport::TestCase
     assert_operator exchange.tokens_used, :>, 0
   end
 
+  test "an answer names the guide sections it cites and the account tools it ran" do
+    exchange = @user.assistant_exchanges.create!(question: "?", verdict: :answered,
+      sources: ["invite-your-team", "order_status", "gone#section"], tools: %w[search_guide order_status order_status])
+
+    assert_equal ["invite-your-team"], exchange.guide_sources.map(&:id)
+    assert_equal ["order_status"], exchange.checked_tools
+  end
+
   test "an off-topic question never reaches the agent" do
     stub_replies gate("off_topic")
 

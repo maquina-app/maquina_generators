@@ -21,7 +21,7 @@ module Assistant::Exchange::Intake
   def limit_for(question)
     if question.blank? then "empty"
     elsif question.length > Assistant::MAX_QUESTION then "too_long"
-    elsif user.assistant_exchanges.today.where.not(verdict: :limited).count >= Assistant::DAILY_QUESTIONS then "daily"
+    elsif user.assistant_exchanges.today.counted.count >= Assistant::DAILY_QUESTIONS then "daily"
     elsif user.assistant_exchanges.today.off_topic.count >= Assistant::OFF_TOPIC_PAUSE then "paused"
     elsif monthly_tokens >= Assistant::MONTHLY_TOKENS then "budget"
     end

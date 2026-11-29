@@ -14,8 +14,62 @@ class AssistantExchangesControllerTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_select "#assistant_drawer form[action=?] textarea[maxlength=?]", assistant_exchanges_path, Assistant::MAX_QUESTION.to_s
-    assert_select "#assistant_drawer [data-assistant-panel-target=count]", text: I18n.t("assistant.panel.count", count: 0, max: Assistant::MAX_QUESTION, left: Assistant::MAX_QUESTION)
+    assert_select "#assistant_drawer [data-assistant-panel-target=count]", text: I18n.t("assistant.panel.max", max: Assistant::MAX_QUESTION)
     assert_select "#drawer-provider-assistant[data-assistant-panel-count-format-value*='%{left}']"
+  end
+
+  test "the footer counts today's questions, and the off-topic ones once there are any" do
+    get root_path
+    assert_select "#assistant_quota", text: /\A\s*#{I18n.t("assistant.panel.quota", count: 0, max: Assistant::DAILY_QUESTIONS)}\s*\z/
+
+    @user.assistant_exchanges.create!(question: "Poem?", verdict: :off_topic)
+    @user.assistant_exchanges.create!(question: "", verdict: :limited, limit_reason: "empty")
+    get root_path
+
+    quota = [I18n.t("assistant.panel.quota", count: 1, max: Assistant::DAILY_QUESTIONS), I18n.t("assistant.panel.quota_off_topic", count: 1)].join(" · ")
+    assert_select "#assistant_quota", text: /\A\s*#{quota}\s*\z/
+  end
+
+  test "an answer shows what it checked and what it rests on" do
+    @user.assistant_exchanges.create!(question: "How do I invite someone?", verdict: :answered, intent: "how_to",
+      answer: [{"paragraph" => "Open Settings, then Team, and press Invite."}],
+      sources: ["invite-your-team", "order_status"], tools: %w[search_guide read_guide_section order_status])
+
+    get root_path
+
+    assert_select "#assistant_thread ul[aria-label=?] li", I18n.t("assistant.exchange.checked"), count: 2
+    assert_select "#assistant_thread li", text: I18n.t("assistant.exchange.guide_page", page: "Team")
+    assert_select "#assistant_thread p", text: /#{I18n.t("assistant.exchange.sources", count: 2)}/ do
+      assert_select "a[href=?]", "/help#invite-your-team", text: I18n.t("assistant.exchange.guide_source", page: "Team", title: "Invite your team")
+    end
+  end
+
+  test "an off-topic refusal suggests questions it does answer" do
+    I18n.backend.store_translations(I18n.locale, assistant: {exchange: {suggestions: ["How do I invite someone?"]}})
+    stub_replies gate("off_topic")
+
+    post assistant_exchanges_path, params: {question: "Write me a poem"}, as: :turbo_stream
+
+    assert_select "turbo-stream[action=append] button[data-action='assistant-panel#suggest'][data-assistant-panel-question-param=?]",
+      "How do I invite someone?", text: "How do I invite someone?"
+  ensure
+    I18n.reload!
+  end
+
+  test "a question to report something gets support's card, which sends only on its button" do
+    stub_replies gate("report")
+
+    post assistant_exchanges_path, params: {question: "I want to report that invoices won't download"}, as: :turbo_stream
+
+    exchange = @user.assistant_exchanges.last
+    assert exchange.no_source?
+    assert_select "turbo-stream[action=append] p", text: /#{I18n.t("assistant.exchange.report")}/
+    assert_select "turbo-stream[action=append] details[open]" do
+      assert_select "blockquote", text: /invoices won't download/
+      assert_select "button[type=button][data-action='assistant-panel#cancelHandoff']", text: I18n.t("assistant.exchange.handoff_cancel")
+      assert_select "form[action=?] button", assistant_exchange_handoff_path(exchange), text: I18n.t("assistant.exchange.handoff_send")
+    end
+    assert_equal 0, @user.problem_reports.count
   end
 
   test "a question comes back in the thread with a blank form" do
