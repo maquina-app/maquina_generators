@@ -136,6 +136,68 @@ class Maquina::Generators::RegistrationGeneratorTest < Rails::Generators::TestCa
     end
   end
 
+  # The users.yml Rails' authentication generator writes.
+  RAILS_USERS = <<~YAML
+    <% password_digest = BCrypt::Password.create("password") %>
+
+    one:
+      email_address: one@example.com
+      password_digest: <%= password_digest %>
+
+    two:
+      email_address: two@example.com
+      password_digest: <%= password_digest %>
+  YAML
+
+  test "gives Rails' user fixtures the account users now need" do
+    mkdir_p("test/fixtures")
+    File.write(File.join(destination_root, "test/fixtures/users.yml"), RAILS_USERS)
+
+    run_generator
+
+    assert_file "test/fixtures/users.yml" do |content|
+      assert_match(/^one:\n  email_address: one@example\.com\n  password_digest: <%= password_digest %>\n  account: one\n\ntwo:\n/, content)
+      assert_match(/^two:\n  email_address: two@example\.com\n  password_digest: <%= password_digest %>\n  account: one\n\z/, content)
+      assert_match(/\A<% password_digest = BCrypt::Password\.create\("password"\) %>\n/, content)
+    end
+    assert_file "test/fixtures/accounts.yml", "one:\n  name: One\n"
+  end
+
+  test "keeps fixtures that already have an account, and runs twice the same" do
+    mkdir_p("test/fixtures")
+    File.write(File.join(destination_root, "test/fixtures/users.yml"), "ada:\n  email_address: ada@example.com\n  account: acme\n")
+    File.write(File.join(destination_root, "test/fixtures/accounts.yml"), "acme:\n  name: Acme\n")
+
+    run_generator
+
+    assert_file "test/fixtures/users.yml", "ada:\n  email_address: ada@example.com\n  account: acme\n"
+    assert_file "test/fixtures/accounts.yml", "acme:\n  name: Acme\n"
+
+    File.write(File.join(destination_root, "test/fixtures/users.yml"), RAILS_USERS)
+    run_generator
+    first = File.read(File.join(destination_root, "test/fixtures/users.yml"))
+    run_generator
+
+    assert_equal first, File.read(File.join(destination_root, "test/fixtures/users.yml"))
+    assert_file "test/fixtures/accounts.yml", "acme:\n  name: Acme\n\none:\n  name: One\n"
+  end
+
+  test "the sign-in and sign-up pages show the flash Rails' controllers set" do
+    run_generator
+
+    %w[app/views/sessions/new.html.erb app/views/registrations/new.html.erb].each do |path|
+      assert_file path do |content|
+        assert_match(/tag\.p\(flash\[:alert\], .*role: "alert"\) if flash\[:alert\]/, content)
+        assert_match(/tag\.p\(flash\[:notice\], .*role: "status"\) if flash\[:notice\]/, content)
+        assert_nothing_raised { ERB.new(content).src }
+      end
+    end
+    # maquina:passkeys places its button after the form's only `<% end %>`.
+    assert_file "app/views/sessions/new.html.erb" do |content|
+      assert_equal 1, content.scan(/^      <% end %>\n/).size
+    end
+  end
+
   private
 
   def mkdir_p(path)

@@ -31,6 +31,12 @@ All notable changes to this project will be documented in this file.
 - The passkey sign-in reads its own `flash.passkeys.signed_in` and `flash.passkeys.rate_limited` instead of Clave's `flash.sessions.create.success` and `flash.general.rate_limited`.
 - The passkeys generator puts `webauthn_id` before the end of a `User` with no `private` section.
 
+### Fixed
+
+- `maquina:registration` gives the user fixtures Rails' authentication generator writes (`one`, `two`) the `one` account, which it adds to `accounts.yml`. `users.account_id` is NOT NULL, so every test that loaded fixtures failed on a new app.
+- `maquina:registration`'s sign-in and sign-up pages show the flash. Rails' `SessionsController` and `PasswordsController` report there, so a wrong password, a sent reset and a reset password showed nothing, and three of Rails' own `PasswordsControllerTest` tests failed.
+- Rerunning a dashboard generator (`solid_errors`, `mission_control_jobs`, `security`) on the sign-in no longer asks to overwrite the initializer or controller the backstage sign-in converted. With stdin open, the run used to wait there forever.
+
 ## [0.10.0] - 2026-11-08
 
 ### Added

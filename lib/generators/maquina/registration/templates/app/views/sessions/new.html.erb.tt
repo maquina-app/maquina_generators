@@ -5,6 +5,11 @@
         <%%= t(".title") %>
       </h1>
 
+      <%%# Rails' SessionsController and PasswordsController report here (a wrong password, a reset sent). One line each,
+          with no end tag, so maquina:passkeys still finds the form's only one. %>
+      <%%= tag.p(flash[:alert], class: "mb-6 rounded-lg border border-destructive/50 px-4 py-3 text-sm text-destructive", role: "alert") if flash[:alert] %>
+      <%%= tag.p(flash[:notice], class: "mb-6 rounded-lg border border-border bg-muted px-4 py-3 text-sm text-foreground", role: "status") if flash[:notice] %>
+
       <%%= form_with url: session_path, method: :post, class: "space-y-6" do |form| %>
         <div>
           <%%= form.label :email_address, t(".email"), class: "block text-sm font-medium text-foreground mb-2", data: { component: "label" } %>
