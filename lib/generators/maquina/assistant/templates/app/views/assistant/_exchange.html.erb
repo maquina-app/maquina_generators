@@ -5,7 +5,6 @@
     takes the warning tint; one the assistant couldn't answer offers support's
     card below it. %>
 <% verdict = exchange.stalled? ? "failed" : exchange.verdict %>
-<% hand_off = verdict.in?(%w[no_source failed]) && defined?(ProblemReport) %>
 <%= tag.div id: dom_target(exchange), class: "grid gap-2", data: {assistant_panel_target: "exchange"}, aria: {busy: (true if verdict == "pending")} do %>
   <p class="sr-only"><%= t("assistant.exchange.you") %></p>
   <p class="justify-self-end max-w-[92%] rounded-[0.75rem] rounded-br-[0.25rem] bg-primary px-3 py-2 text-sm text-primary-foreground whitespace-pre-line"><%= exchange.shown_vault.fill(exchange.question) %></p>
@@ -27,11 +26,11 @@
     <% when "limited" %>
       <p><%= t("assistant.exchange.limited.#{exchange.limit_reason}", count: Assistant::DAILY_QUESTIONS, max: Assistant::MAX_QUESTION) %></p>
     <% when "no_source", "failed" %>
-      <p><%= t(exchange.report? ? "assistant.exchange.report" : "assistant.exchange.#{verdict}") %><%= " #{t("assistant.exchange.handoff_ask")}" if hand_off %></p>
+      <p><%= t(exchange.report? ? "assistant.exchange.report" : "assistant.exchange.#{verdict}") %><%= " #{t("assistant.exchange.handoff_ask")}" if exchange.hand_off? %></p>
     <% when "handed_off" %>
       <p><%= t("assistant.exchange.handed_off") %></p>
     <% end %>
   <% end %>
 
-  <%= render "assistant/handoff", exchange: exchange if hand_off %>
+  <%= render "assistant/handoff", exchange: exchange if exchange.hand_off? %>
 <% end %>

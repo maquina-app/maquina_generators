@@ -45,6 +45,7 @@ class AssistantExchangesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "an off-topic refusal suggests questions it does answer" do
+    I18n.backend.eager_load! # or its first lookup loads the locale files over these
     I18n.backend.store_translations(I18n.locale, assistant: {exchange: {suggestions: ["How do I invite someone?"]}})
     stub_replies gate("off_topic")
 

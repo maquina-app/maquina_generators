@@ -27,8 +27,6 @@ class Assistant::Exchange < ApplicationRecord
   scope :today, -> { where(created_at: Time.current.all_day) }
   scope :this_month, -> { where(created_at: Time.current.all_month) }
   scope :chronologically, -> { order(:created_at, :id) }
-  # What counts against the day's questions: everything the limits let through.
-  scope :counted, -> { where.not(verdict: :limited) }
 
   def self.ask(question:, page: nil, path: nil, record: nil, errors: [])
     new(path:).tap do |exchange|
@@ -36,6 +34,13 @@ class Assistant::Exchange < ApplicationRecord
       exchange.save!
       exchange.screen if exchange.pending?
     end
+  end
+
+  # Today's questions that count against the day's limit, and the off-topic
+  # ones among them, in one query: [counted, off_topic].
+  def self.asked_today
+    counts = today.group(:verdict).count
+    [counts.except("limited").values.sum, counts.fetch("off_topic", 0)]
   end
 
   def vault = user.assistant_vault || (user.assistant_vault = Assistant::Vault.for(user))

@@ -31,16 +31,20 @@ module Assistant::Exchange::Answerable
   # filled back in: support reads it inside the app.
   # Only a question the assistant couldn't answer, and only once.
   def hand_off!
-    return unless defined?(::ProblemReport)
+    return unless hand_off?
 
     with_lock do
-      return unless no_source? || failed? || stalled?
+      return unless hand_off?
 
       message = I18n.t("assistant.handoff.message", question: vault.fill(question))
       user.problem_reports.create!(message: message.first(::ProblemReport::MESSAGE_LIMIT), path:)
       update!(verdict: :handed_off)
     end
   end
+
+  # Whether support's card is offered: the app has problem reports, and the
+  # assistant couldn't answer.
+  def hand_off? = defined?(::ProblemReport).present? && (no_source? || failed? || stalled?)
 
   private
 

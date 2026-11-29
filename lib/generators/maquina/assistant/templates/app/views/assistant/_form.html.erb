@@ -20,10 +20,9 @@
             data-assistant-panel-target="count" data-action="turbo:before-morph-element->assistant-panel#keepCount">
         <%= t("assistant.panel.max", max: Assistant::MAX_QUESTION) %>
       </span>
-      <% today = Current.user.assistant_exchanges.today %>
-      <% off_topic = today.off_topic.count %>
+      <% asked, off_topic = Current.user.assistant_exchanges.asked_today %>
       <span id="assistant_quota" class="ml-auto whitespace-nowrap tabular-nums">
-        <%= safe_join([t("assistant.panel.quota", count: today.counted.count, max: Assistant::DAILY_QUESTIONS),
+        <%= safe_join([t("assistant.panel.quota", count: asked, max: Assistant::DAILY_QUESTIONS),
               (t("assistant.panel.quota_off_topic", count: off_topic) if off_topic.positive?)].compact, " · ") %>
       </span>
     </div>

@@ -15,7 +15,7 @@ class Backstage::AssistantAccountsController < BackstageController
     @counts = month.group(:account_id, :verdict).count
     @tokens = month.group(:account_id).sum(Assistant::Exchange::TOKENS)
     pages = month.where.not(page: nil)
-    @pages = pages.group(:page).order(Arel.star.count.desc).limit(PAGES).count
+    @pages = pages.group(:page).order(Arel.star.count.desc, :page).limit(PAGES).count
     @unanswered = pages.where(verdict: Assistant::Exchange::UNANSWERED).group(:page).count
   end
 end
