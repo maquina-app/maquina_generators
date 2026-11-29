@@ -216,8 +216,9 @@ The tools are read-only unless the generator runs with `--mcp-write`, which adds
 | `maquina:solid_queue` | `tools/solid_queue.rb` | `queue_status`, `list_failed_jobs`, `get_failed_job` (arguments redacted); `retry_failed_job` and `discard_failed_job` with `--mcp-write` |
 | `maquina:security` | `tools/security.rb` | `recent_blocks`, `security_summary`; `unban_address` with `--mcp-write` (adds `Rack::Attack.unban!` to an initializer written before it existed) |
 | `maquina:csp_reports` | `tools/csp_reports.rb` | `list_csp_reports`, `csp_report_summary` |
+| `maquina:problem_reports` | `tools/problem_reports.rb` | `list_problem_reports`, `get_problem_report` (ids, never a name or an email); `resolve_problem_report` with `--mcp-write` |
 
-The install order does not matter. A sibling run after `maquina:mcp` writes its own tool file. `maquina:mcp` run after the siblings backfills a tool file for each one it finds (`config/initializers/solid_errors.rb`, `config/solid_queue.yml` or `config/queue.yml`, `app/models/security/abuse_event.rb`, `csp_violations` in `db/security_schema.rb`), using the read-only variants. Existing tool files are never overwritten (to add the write tools later, delete the file and run the generator again with `--mcp-write`), and without MCP the siblings write and print nothing about it.
+The install order does not matter. A sibling run after `maquina:mcp` writes its own tool file. `maquina:mcp` run after the siblings backfills a tool file for each one it finds (`config/initializers/solid_errors.rb`, `config/solid_queue.yml` or `config/queue.yml`, `app/models/security/abuse_event.rb`, `csp_violations` in `db/security_schema.rb`, `app/models/problem_report.rb`), using the read-only variants. Existing tool files are never overwritten (to add the write tools later, delete the file and run the generator again with `--mcp-write`), and without MCP the siblings write and print nothing about it.
 
 ### MCP Tool -- Add a Tool to the MCP Server
 
@@ -588,6 +589,31 @@ bin/rails db:migrate
 ```
 
 Watch the Security page while the policy is report-only, then set `content_security_policy_report_only = false` to enforce it.
+
+---
+
+### Problem Reports -- "Report a Problem" for Signed-In Users
+
+**Problem Reports** lets a signed-in user tell support something went wrong, and lists the reports in the backstage. It needs the app's sign-in (Clave or `maquina:registration`) and a backstage (`maquina:security` or `maquina:solid_errors`), which it puts behind that sign-in like the other backstage generators do.
+
+#### What it generates
+
+- **Model:** `ProblemReport`, belonging to the user (and the user's account when there is an `Account`): the message (up to 1,000 characters), the page path without its query, the request id, the user agent and `resolved_at`. `User` gets `has_many :problem_reports`
+- **Linked errors:** when a report is made, the fingerprints of the errors Solid Errors recorded for that user in the last 30 minutes are copied onto it. This uses the `user_id` the error context initializer tags errors with (`maquina:solid_errors` 0.11 or `maquina:error_context`); without Solid Errors a report links nothing
+- **Report page:** `ProblemReportsController` with `new` and `create` at `--path` (default `/problem_reports`), rate limited to 5 reports per 10 minutes. `problem_reports/_form.html.erb` also fits in a dialog. A link from an error page works: the page keeps the path of the referer
+- **Backstage:** a Reports tab (`<prefix>/reports`) with open and resolved lists, a page per report that names the reporter, and resolve or reopen
+- **Locales:** English and Spanish
+- **Tests:** the report page, the backstage pages and, with `maquina:mcp`, the MCP tools
+
+The overview page shows counts and never names. The reports page is the exception, because a report is something a user sent to support on purpose. The MCP tools return the user and account ids only.
+
+#### Usage
+
+```bash
+rails g maquina:problem_reports --prefix /admin
+rails g maquina:problem_reports --prefix /admin --path /report --mcp-write
+bin/rails db:migrate
+```
 
 ---
 

@@ -1,0 +1,22 @@
+<%# locals: (problem_report:) %>
+<%# The page the problem happened on travels in `path`; without it the
+    controller takes the request's referer. %>
+<%= form_with model: problem_report, url: problem_report_path, data: {component: "form"} do |form| %>
+  <%= form.hidden_field :path %>
+
+  <div data-form-part="group">
+    <%= form.label :message, t("problem_reports.form.message"), data: {component: "label"} %>
+    <%= form.text_area :message, rows: 5, required: true, maxlength: ProblemReport::MESSAGE_LIMIT,
+          "aria-describedby": "problem_report_message_hint",
+          "aria-invalid": (true if problem_report.errors[:message].any?),
+          data: {component: "textarea"} %>
+    <p id="problem_report_message_hint" data-form-part="description"><%= t("problem_reports.form.message_hint") %></p>
+    <% problem_report.errors.full_messages_for(:message).each do |message| %>
+      <p data-form-part="error"><%= message %></p>
+    <% end %>
+  </div>
+
+  <div data-form-part="actions">
+    <%= form.submit t("problem_reports.form.submit"), data: {component: "button", variant: "primary"} %>
+  </div>
+<% end %>
