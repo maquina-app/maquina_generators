@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-11-29
+
 ### Added
 
 - `maquina:assistant` generator: an in-app help assistant on Nexo and ruby_llm. Signed-in users ask how to do something, why the app won't let them, or what a message means.
