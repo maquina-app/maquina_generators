@@ -1,13 +1,16 @@
-<%# locals: (page:, record: nil) %>
+<%# locals: (page:, record: nil, return_focus: nil) %>
 <%# The assistant panel (maquina:assistant), rendered once in the layout. It
     opens from any components/drawer/trigger pointed at it (for_id:
     "drawer-provider-assistant", see assistant/_trigger) or the shortcut.
-    record is the record on screen, if any, signed for the assistant. Answers
+    record is the record on screen, if any, signed for the assistant;
+    return_focus, a selector for where focus goes when the panel closes and
+    whatever opened it is gone (an item of a menu that closed). Answers
     arrive over the user's own stream. outlet: nil keeps the app's own unscoped
     drawer triggers from toggling this one. %>
 <% if Assistant.enabled_for?(Current.user) %>
   <%= render "components/drawer/provider", name: "assistant", cookie_name: "assistant_drawer", keyboard_shortcut: "j",
-        data: {outlet: nil, controller: "assistant-panel", action: "drawer:stateChanged->assistant-panel#focusQuestion"} do %>
+        data: {outlet: nil, controller: "assistant-panel", action: "drawer:stateChanged->assistant-panel#focusQuestion",
+          assistant_panel_return_focus_value: return_focus} do %>
     <%= render "components/drawer", id: "assistant_drawer", side: :right, state: drawer_state("assistant_drawer"),
           aria_label: t("assistant.panel.title") do %>
       <%# components/drawer/header's markup, with the close button given an (empty) block of its own:
