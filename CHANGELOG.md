@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.11.1] - 2026-11-28
+
+### Fixed
+
+- The Rack::Attack code the generators write passes Standard in the host app.
+  - `maquina:csp_reports`' and `maquina:passkeys`' throttles dropped parentheses that `Style/RedundantParentheses` flags.
+  - `maquina:rack_attack`'s route check rescues with a bare `rescue`, which `Style/RescueStandardError` asks for.
+  - A test assembles the initializer the way an app ends up with it and runs Standard over it. The repo's own lint never sees these snippets, because they are strings in the generators.
+
 ## [0.11.0] - 2026-11-28
 
 ### Added

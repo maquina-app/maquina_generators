@@ -256,7 +256,7 @@ module Maquina
           # counted like the email-code login above. Keyed on the address Rails
           # resolves through trusted proxies, not the proxy hop in req.ip.
           Rack::Attack.throttle("passkey/ip", limit: #{THROTTLE_LIMIT}, period: #{THROTTLE_PERIOD}) do |req|
-            (req.env["action_dispatch.remote_ip"]&.to_s || req.ip) if req.path.start_with?("/session/passkey") && req.post?
+            req.env["action_dispatch.remote_ip"]&.to_s || req.ip if req.path.start_with?("/session/passkey") && req.post?
           end
         RUBY
       end

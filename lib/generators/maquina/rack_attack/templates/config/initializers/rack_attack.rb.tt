@@ -396,7 +396,7 @@ class Rack::Attack
   def self.app_route?(path, routes: Rails.application.routes.routes.map { |route| route.path.spec.to_s })
     segments = path.to_s.downcase.split("/").reject(&:empty?)
     routes.any? { |route| route_covers?(route.downcase, segments) }
-  rescue StandardError
+  rescue
     false
   end
 
