@@ -34,6 +34,9 @@ class Assistant::Exchange < ApplicationRecord
 
   def vault = user.assistant_vault || (user.assistant_vault = Assistant::Vault.for(user))
 
+  # The vault for showing an exchange, without creating one on a page view.
+  def shown_vault = user.assistant_vault || Assistant::Vault.new(user:)
+
   def tokens_used = input_tokens + output_tokens
 
   def stalled? = pending? && created_at < STALL.ago

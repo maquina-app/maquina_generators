@@ -1,7 +1,7 @@
 <%# locals: (exchange:) %>
 <%# An answer that passed Assistant::Reply: paragraphs, lists and links the app
     builds itself, to a guide section or to a record on the user's account. %>
-<% vault = exchange.vault %>
+<% vault = exchange.shown_vault %>
 <% exchange.answer.each do |block| %>
   <% if block["paragraph"] %>
     <p class="whitespace-pre-line"><%= vault.fill(block["paragraph"]) %></p>

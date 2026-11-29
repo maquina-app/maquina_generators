@@ -2,16 +2,16 @@
 <%# One question and what became of it. Replaced when the answer arrives
     (Assistant::Exchange#broadcast_exchange). Names come back filled in from the
     user's vault: the stored text only has placeholders. %>
-<%= tag.div id: dom_id(exchange), class: "grid gap-2", data: {assistant_panel_target: "exchange"}, aria: {busy: (true if exchange.pending? && !exchange.stalled?)} do %>
+<%= tag.div id: dom_target(exchange), class: "grid gap-2", data: {assistant_panel_target: "exchange"}, aria: {busy: (true if exchange.pending? && !exchange.stalled?)} do %>
   <p class="sr-only"><%= t("assistant.exchange.you") %></p>
-  <p class="justify-self-end max-w-[90%] rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground whitespace-pre-line"><%= exchange.vault.fill(exchange.question) %></p>
+  <p class="justify-self-end max-w-[90%] rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground whitespace-pre-line"><%= exchange.shown_vault.fill(exchange.question) %></p>
 
   <div class="max-w-[95%] rounded-lg bg-muted px-3 py-2 text-sm text-foreground grid gap-2">
     <p class="sr-only"><%= t("assistant.exchange.assistant") %></p>
     <% case exchange.stalled? ? "failed" : exchange.verdict %>
     <% when "pending" %>
       <p class="text-muted-foreground"><%= t("assistant.exchange.checking") %></p>
-      <div id="<%= dom_id(exchange) %>_progress" class="flex flex-wrap gap-1"></div>
+      <div id="<%= dom_target(exchange, :progress) %>" class="flex flex-wrap gap-1"></div>
     <% when "answered" %>
       <%= render "assistant/answer", exchange: %>
     <% when "off_topic" %>

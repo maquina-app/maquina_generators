@@ -36,11 +36,11 @@
                   <%= render "components/table/cell", css_classes: "text-right tabular-nums", text: number_with_delimiter(@tokens.fetch(account.id, 0)) %>
                   <%= render "components/table/cell" do %>
                     <% if account.assistant_enabled? %>
-                      <%= button_to t("backstage.assistant_accounts.index.turn_off"), backstage_assistant_account_activation_path(account),
+                      <%= button_to t("backstage.assistant_accounts.index.turn_off"), backstage_assistant_account_activation_path(account.id),
                             method: :delete, "aria-label": t("backstage.assistant_accounts.index.turn_off_for", account: account.name),
                             data: {component: "button", variant: "outline", size: "sm"} %>
                     <% else %>
-                      <%= button_to t("backstage.assistant_accounts.index.turn_on"), backstage_assistant_account_activation_path(account),
+                      <%= button_to t("backstage.assistant_accounts.index.turn_on"), backstage_assistant_account_activation_path(account.id),
                             "aria-label": t("backstage.assistant_accounts.index.turn_on_for", account: account.name),
                             data: {component: "button", variant: "primary", size: "sm"} %>
                     <% end %>

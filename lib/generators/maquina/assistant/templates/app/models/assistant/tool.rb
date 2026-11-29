@@ -29,6 +29,10 @@ class Assistant::Tool < RubyLLM::Tool
 
   def placeholder(kind, value, record: nil) = @agent.vault.token_for(kind, value, record:)
 
+  # Text the app wrote that may hold a name (a label with a party in it), with
+  # every name swapped for its placeholder.
+  def scrub(text) = @agent.vault.scrub(text)
+
   # The record behind a placeholder the model passed back, only if it belongs
   # to the user's account.
   def record_for(token)

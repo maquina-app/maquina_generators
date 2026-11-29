@@ -27,11 +27,11 @@ class BackstageAssistantTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "td", text: "42"
 
-    post backstage_assistant_account_activation_path(@account)
+    post backstage_assistant_account_activation_path(@account.id)
     assert_redirected_to backstage_assistant_accounts_path
     assert @account.reload.assistant_enabled?
 
-    delete backstage_assistant_account_activation_path(@account)
+    delete backstage_assistant_account_activation_path(@account.id)
     assert_not @account.reload.assistant_enabled?
   end
 

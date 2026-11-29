@@ -59,7 +59,7 @@ module Assistant::Exchange::Answerable
 
   def record_tool(name)
     tools << name
-    Turbo::StreamsChannel.broadcast_append_to [user, :assistant], target: "#{ActionView::RecordIdentifier.dom_id(self)}_progress",
+    Turbo::StreamsChannel.broadcast_append_to [user, :assistant], target: ActionView::RecordIdentifier.dom_target(self, :progress),
       partial: "assistant/progress", locals: {tool: name}
   end
 end
