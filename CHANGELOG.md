@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file.
     - an answer check: cited sources read this turn, links only to the guide or given records, only issued placeholders;
     - per-account counts and a switch in the backstage.
   - Defaults to Ollama Cloud with DeepSeek V4.1 Flash (`--provider`, `--model`). The key goes in credentials.
+  - Needs maquina-components 0.8.2 or later: the panel is a drawer rendered from the layout, and earlier versions put the page inside its close button.
   - Panel in a maquina_components drawer, answers over Turbo Streams, hand-off to `maquina:problem_reports`, a daily purge after 30 days quiet, EN/ES copy, and tests that script the model with `RubyLLM::TestHelper`.
 - `maquina:assistant_tool NAME`: adds a read-only tool for the assistant, with its test.
 

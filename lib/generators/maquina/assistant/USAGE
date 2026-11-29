@@ -2,8 +2,8 @@ Description:
   Adds an in-app help assistant on Nexo: a panel where signed-in users ask how
   to do something, why the app won't let them, or what a message means. Needs
   the app's sign-in (maquina:clave or maquina:registration), an Account, a
-  backstage (maquina:security or maquina:solid_errors), and Nexo with
-  ruby_llm's chat tables:
+  backstage (maquina:security or maquina:solid_errors), maquina-components
+  0.8.2 or later, and Nexo with ruby_llm's chat tables:
 
     bundle add nexo_ai
     bin/rails g ruby_llm:install

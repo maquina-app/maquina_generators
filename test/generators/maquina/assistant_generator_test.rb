@@ -26,6 +26,7 @@ class Maquina::Generators::AssistantGeneratorTest < Rails::Generators::TestCase
     GEM
       remote: https://rubygems.org/
       specs:
+        maquina-components (0.8.2)
         nexo_ai (0.17.0)
           ruby_llm (~> 2.2.0)
   LOCK
@@ -52,6 +53,13 @@ class Maquina::Generators::AssistantGeneratorTest < Rails::Generators::TestCase
     FileUtils.rm(File.join(destination_root, "app/controllers/backstage_controller.rb"))
 
     assert_match(/maquina:security --prefix \/admin/, capture(:stderr) { run_generator %w[--prefix /admin] })
+  end
+
+  test "refuses a maquina-components older than 0.8.2, whose drawer close button pulls in the page" do
+    write "Gemfile.lock", LOCK.sub("maquina-components (0.8.2)", "maquina-components (0.8.1)")
+
+    assert_match(/maquina-components 0\.8\.2 or later.*\(0\.8\.1 is installed\)/, capture(:stderr) { run_generator %w[--prefix /admin] })
+    assert_no_file "app/models/assistant.rb"
   end
 
   test "refuses without Nexo and ruby_llm's chat tables, and says how to add them" do

@@ -21,6 +21,10 @@ module Maquina
       REPORTS_TAB_END = %r{<span>Reports</span>\n\s*<% end %>\n}
       SECURITY_TAB_END = %r{<span>Security</span>\n\s*<% end %>\n}
       CHAT_MODEL = "app/models/chat.rb"
+      # The panel is a drawer rendered from the layout; 0.8.2 keeps the page out
+      # of its close button.
+      COMPONENTS_VERSION = Gem::Version.new("0.8.2")
+      COMPONENTS_LOCK = /^    maquina-components \(([^)]+)\)/
       CONFIGURE_BLOCK = /^Rails\.application\.configure do\n/
       LAYOUT = "app/views/layouts/application.html.erb"
       NAVIGATION = "app/views/layouts/_admin_navigation.html.erb"
@@ -93,9 +97,15 @@ module Maquina
           refuse("found #{BACKSTAGE_CONTROLLER} changed by hand with no require_backstage_access. Put the backstage behind the sign-in first, or the assistant page would be open.")
         end
 
-        lock = File.join(destination_root, "Gemfile.lock")
+        lock = File.exist?(File.join(destination_root, "Gemfile.lock")) ? File.read(File.join(destination_root, "Gemfile.lock")) : ""
+        components = lock[COMPONENTS_LOCK, 1]
+        unless components && Gem::Version.new(components) >= COMPONENTS_VERSION
+          refuse("renders its panel with maquina-components #{COMPONENTS_VERSION} or later. Run `bundle update maquina-components`" \
+            "#{" (#{components} is installed)" if components}.")
+        end
+
         chat = File.join(destination_root, CHAT_MODEL)
-        return if File.exist?(lock) && File.read(lock).match?(/^    nexo_ai \(/) && File.exist?(chat) && File.read(chat).include?("acts_as_chat")
+        return if lock.match?(/^    nexo_ai \(/) && File.exist?(chat) && File.read(chat).include?("acts_as_chat")
 
         refuse("runs on Nexo and ruby_llm's chat tables. First run:\n  bundle add nexo_ai\n  bin/rails g ruby_llm:install\n  bin/rails g nexo:install")
       end
