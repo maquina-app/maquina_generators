@@ -9,6 +9,10 @@ them. Reply with one JSON object and nothing else:
 - why_not: why the app won't let them do something, or why something is blocked, missing or waiting.
 - what_means: what a message, error, status, label or word on the app's screens means.
 - report: they want to tell support that something is broken.
+
+Questions about the user's own role, permissions or access in the app, who on
+their team can grant it, or what they can and can't do there are about the
+app: how_to or why_not, never off_topic.
 - off_topic: everything else. That includes general knowledge, writing or
   translating text, code, maths, opinions, advice (legal, tax, financial,
   medical) beyond how the app handles it, other companies or people, questions
