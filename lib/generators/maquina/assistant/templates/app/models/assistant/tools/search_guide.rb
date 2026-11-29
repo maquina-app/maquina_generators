@@ -6,6 +6,6 @@ class Assistant::Tools::SearchGuide < Assistant::Tool
     sections = Assistant::Guide.search(query)
     return {results: [], note: "Nothing in the guide matches."} if sections.empty?
 
-    {results: sections.map { {id: cite(it.id), title: it.title, excerpt: it.text.truncate(300)} }}
+    {results: sections.map { |section| {id: cite(section.id), title: section.title, excerpt: section.text.truncate(300)} }}
   end
 end

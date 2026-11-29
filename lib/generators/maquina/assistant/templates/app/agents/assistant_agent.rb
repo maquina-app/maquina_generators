@@ -10,7 +10,7 @@ class AssistantAgent < Nexo::Agent
   permissions :read_only
   file_tools :none
   instructions Assistant.prompt(:instructions)
-  tools ->(agent) { Assistant::Tool.all.map { it.new(agent) } }
+  tools ->(agent) { Assistant::Tool.all.map { |tool| tool.new(agent) } }
 
   attr_reader :user, :vault, :sources
 

@@ -11,7 +11,7 @@ class Assistant::Guide
 
   def self.sections = Array(Rails.configuration.x.assistant.guide)
 
-  def self.find(id) = sections.find { it.id == id.to_s }
+  def self.find(id) = sections.find { |section| section.id == id.to_s }
 
   # Sections ranked by how many of the query's words they contain, accents and
   # case aside.
@@ -19,7 +19,7 @@ class Assistant::Guide
     words = fold(query).scan(/[[:alnum:]]{3,}/).uniq
     return [] if words.empty?
 
-    sections.map { |section| [section, words.count { fold("#{section.title} #{section.text}").include?(it) }] }
+    sections.map { |section| [section, words.count { |word| fold("#{section.title} #{section.text}").include?(word) }] }
       .select { |_, score| score.positive? }
       .max_by(limit) { |_, score| score }
       .map(&:first)

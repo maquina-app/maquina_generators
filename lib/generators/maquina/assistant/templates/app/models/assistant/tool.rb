@@ -6,7 +6,7 @@
 class Assistant::Tool < RubyLLM::Tool
   def self.all
     Dir[Rails.root.join("app/models/assistant/tools/*.rb")].sort
-      .map { "Assistant::Tools::#{File.basename(it, ".rb").camelize}".constantize }
+      .map { |path| "Assistant::Tools::#{File.basename(path, ".rb").camelize}".constantize }
   end
 
   # "Assistant::Tools::SearchGuide" calls itself search_guide.

@@ -7,7 +7,7 @@
 # suppliers, places, and anything else with a name.
 class Assistant::Directory
   def self.names_for(account)
-    account.users.map { ["usuario", it.name.presence || it.email_address, it] }
+    account.users.map { |user| ["usuario", user.name.presence || user.email_address, user] }
   end
 
   # The kind and label of a record the user is looking at, which the question

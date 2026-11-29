@@ -20,7 +20,7 @@ class Assistant::Reply
   def readable? = @data.is_a?(Hash) && blocks.any? && blocks.size == Array(@data["answer"]).size
 
   def blocks
-    @blocks ||= Array(@data.try(:[], "answer")).filter_map { block(it) }
+    @blocks ||= Array(@data.try(:[], "answer")).filter_map { |raw| block(raw) }
   end
 
   def sources = Array(@data.try(:[], "sources")).map(&:to_s)
@@ -29,8 +29,8 @@ class Assistant::Reply
   # guide or to records it was given, with only placeholders the vault issued.
   def grounded?(read:, vault:)
     readable? && @data["on_topic"] == true && sources.any? && (sources - read).empty? &&
-      links.all? { Assistant::Guide.find(it) || vault.issued?(it) } &&
-      vault.tokens_in(text).all? { vault.issued?(it) }
+      links.all? { |to| Assistant::Guide.find(to) || vault.issued?(to) } &&
+      vault.tokens_in(text).all? { |token| vault.issued?(token) }
   end
 
   private
@@ -46,7 +46,7 @@ class Assistant::Reply
     end
   end
 
-  def links = blocks.filter_map { it.dig("link", "to") }
+  def links = blocks.filter_map { |block| block.dig("link", "to") }
 
   def text = blocks.to_json
 end

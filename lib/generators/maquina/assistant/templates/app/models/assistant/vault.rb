@@ -28,7 +28,7 @@ class Assistant::Vault < ApplicationRecord
   # (Assistant::Directory) and every identifier it recognizes swapped for a
   # placeholder. Placeholders already in the text are left alone.
   def scrub(text)
-    outside_tokens(text) { scrub_names(it) }.then { scrub_identifiers(it) }
+    outside_tokens(text) { |plain| scrub_names(plain) }.then { |scrubbed| scrub_identifiers(scrubbed) }
   end
 
   # The vault for a user, created on first use. Two first questions at once
@@ -91,7 +91,7 @@ class Assistant::Vault < ApplicationRecord
 
   def scrub_identifiers(text)
     DETECTORS.reduce(text) do |scrubbed, (kind, pattern)|
-      outside_tokens(scrubbed) { it.gsub(pattern) { token_for(kind, $&) } }
+      outside_tokens(scrubbed) { |plain| plain.gsub(pattern) { token_for(kind, $&) } }
     end
   end
 
@@ -112,7 +112,7 @@ class Assistant::Vault < ApplicationRecord
   # Longest first, so "Fletes Rápidos de Tecomán" wins over "Fletes Rápidos".
   def names_pattern
     @names_pattern ||= begin
-      alternatives = names_by_fold.keys.sort_by { -it.length }.map { Regexp.escape(it) }
+      alternatives = names_by_fold.keys.sort_by { |name| -name.length }.map { |name| Regexp.escape(name) }
       /(?<![[:alnum:]])(?:#{alternatives.join("|")})(?![[:alnum:]])/
     end
   end

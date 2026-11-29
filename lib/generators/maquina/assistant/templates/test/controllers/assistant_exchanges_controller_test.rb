@@ -38,7 +38,7 @@ class AssistantExchangesControllerTest < ActionDispatch::IntegrationTest
 
   test "a record from another account is never put on screen" do
     stub_replies gate("off_topic")
-    other = users(:backstage_operator).tap { it.update_column(:account_id, Account.create!(name: "Elsewhere").id) }
+    other = users(:backstage_operator).tap { |user| user.update_column(:account_id, Account.create!(name: "Elsewhere").id) }
 
     post assistant_exchanges_path, params: {question: "Why?", record: other.to_sgid(for: "assistant").to_s}, as: :turbo_stream
 

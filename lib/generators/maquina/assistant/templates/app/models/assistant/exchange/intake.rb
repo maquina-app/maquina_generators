@@ -30,7 +30,7 @@ module Assistant::Exchange::Intake
   def monthly_tokens = self.class.where(account_id: user.account_id).this_month.sum(self.class::TOKENS)
 
   def screen_errors(errors)
-    Array(errors).first(self.class::MAX_ERRORS).map { vault.scrub(it.to_s.squish.first(Assistant::MAX_QUESTION)) }
+    Array(errors).first(self.class::MAX_ERRORS).map { |error| vault.scrub(error.to_s.squish.first(Assistant::MAX_QUESTION)) }
   end
 
   # The record the user is looking at, as a placeholder, and only one from

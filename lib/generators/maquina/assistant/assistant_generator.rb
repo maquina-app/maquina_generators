@@ -184,7 +184,7 @@ module Maquina
         content = File.read(full_path)
         return if content.include?(assistant_path)
 
-        anchor = [REPORTS_TAB_END, SECURITY_TAB_END].find { content.match?(it) }
+        anchor = [REPORTS_TAB_END, SECURITY_TAB_END].find { |tab_end| content.match?(tab_end) }
         return @nav_pending = true unless anchor
 
         inject_into_file NAVIGATION, assistant_tab, after: anchor
