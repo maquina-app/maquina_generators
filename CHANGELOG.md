@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.12.0] - 2026-11-28
+
+### Added
+
+- `maquina:problem_reports` generator: signed-in users report a problem, and the backstage lists the reports.
+  - A `ProblemReport` belongs to its user (and account) and keeps the message, the page path without its query, the request id and the user agent.
+  - When a report is made, it copies the fingerprints of the errors Solid Errors recorded for that user in the 30 minutes before. That relies on 0.11's error context.
+  - The report page is rate limited, and its form partial also fits in a dialog.
+  - The backstage gets a Reports tab: open and resolved lists, a page per report that names the reporter, and resolve or reopen. The generator needs the app's sign-in and puts the backstage behind it.
+  - It ships English and Spanish locales and host-app tests.
+- A fifth MCP sibling: `list_problem_reports` and `get_problem_report`, plus `resolve_problem_report` with `--mcp-write`. They are admin only and return ids, never a name or an email. Install order does not matter, as with the other siblings.
+
 ## [0.11.1] - 2026-11-28
 
 ### Fixed
