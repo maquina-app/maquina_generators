@@ -35,6 +35,8 @@ module Maquina
 
       # 3. Initializer
       def create_initializer
+        return if backstage_signin_converted?(MISSION_CONTROL_INITIALIZER, "http_basic_auth_user")
+
         template "config/initializers/mission_control.rb.tt",
           "config/initializers/mission_control.rb"
       end

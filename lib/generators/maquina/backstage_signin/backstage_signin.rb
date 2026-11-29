@@ -62,6 +62,14 @@ module Maquina
         backstage_file?(USER_MODEL) && !auth_flavor.nil?
       end
 
+      # A file this module already moved to the sign-in: it no longer has the
+      # Basic Auth its generator writes. Rendering it again would only put the
+      # Basic Auth back (and make Thor ask to overwrite), so the generators keep it.
+      def backstage_signin_converted?(path, basic_auth_marker)
+        full_path = File.join(destination_root, path)
+        File.exist?(full_path) && !File.read(full_path).include?(basic_auth_marker)
+      end
+
       def backstage_signin_pending
         @backstage_signin_pending ||= []
       end

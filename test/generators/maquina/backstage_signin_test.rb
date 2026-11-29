@@ -183,9 +183,24 @@ class Maquina::Generators::BackstageSigninTest < Rails::Generators::TestCase
 
     run_generator %w[--prefix /admin]
     first = snapshot
-    run_generator %w[--prefix /admin]
+    output = run_generator %w[--prefix /admin]
 
     assert_equal first, snapshot
+    assert_no_match(/conflict/, output)
+  end
+
+  # A file the sign-in converted no longer matches its template, so Thor used
+  # to ask whether to overwrite it, and with stdin open the run waited forever.
+  test "running every dashboard generator again asks nothing" do
+    write_clave
+    generators = [Maquina::Generators::SolidErrorsGenerator, Maquina::Generators::MissionControlJobsGenerator, Maquina::Generators::SecurityGenerator]
+    generators.each { |generator| run_sibling(generator) }
+    first = snapshot
+
+    outputs = generators.map { |generator| run_sibling(generator) }
+
+    assert_equal first, snapshot
+    outputs.each { |output| assert_no_match(/conflict/, output) }
   end
 
   test "a file changed by hand keeps its Basic Auth and is named" do

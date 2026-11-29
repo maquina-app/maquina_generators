@@ -43,6 +43,8 @@ module Maquina
 
       # 3. Initializer
       def create_initializer
+        return if backstage_signin_converted?(SOLID_ERRORS_INITIALIZER, "config.solid_errors.password =")
+
         template "config/initializers/solid_errors.rb.tt",
           "config/initializers/solid_errors.rb"
       end

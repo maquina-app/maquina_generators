@@ -99,6 +99,8 @@ module Maquina
 
       # 8. Controller
       def create_controller
+        return if backstage_signin_converted?(SECURITY_CONTROLLER, "require_backstage_credentials")
+
         template "app/controllers/backstage/security_controller.rb.tt",
           "app/controllers/backstage/security_controller.rb"
       end
