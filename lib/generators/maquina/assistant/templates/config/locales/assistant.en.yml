@@ -1,0 +1,93 @@
+en:
+  assistant:
+    panel:
+      title: Ask the app
+      description: About using the app. It sees what you can see.
+      beta: Beta
+      label: Your question
+      placeholder: Ask about the app…
+      hint: Enter sends, Shift+Enter starts a new line
+      max: "Max. %{max} characters"
+      quota: "%{count} of %{max} today"
+      quota_off_topic: "%{count} off topic"
+      thread: Conversation with the assistant
+      send: Ask
+      count: "%{count} of %{max} · %{left} left"
+      count_alert: "%{left} characters left"
+      open: Ask the app
+    exchange:
+      you: "You:"
+      assistant: "Assistant:"
+      checking: Looking into it…
+      checked: What it checked
+      guide: Guide
+      guide_page: "Guide · %{page}"
+      guide_source: "Guide › %{page} › %{title}"
+      sources:
+        one: "Source:"
+        other: "Sources:"
+      suggestions_label: Questions it can answer
+      # Shown under an off-topic refusal, to put in the question box. Add a few
+      # the app's guide answers, e.g. - "How do I invite someone to my team?"
+      suggestions: []
+      off_topic: I can only help with this app — how to do something, why something won't let you go on, or what a message means.
+      no_source: I couldn't find that in the guide, so I can't confirm it.
+      failed: I couldn't answer that just now.
+      report: That's for support, not the guide.
+      handoff_ask: Want me to pass it to support?
+      handoff: Send it to support…
+      handoff_confirm: Send this to support?
+      handoff_quote: "“%{question}”"
+      handoff_cancel: Cancel
+      handoff_send: Send to support
+      handed_off: Sent to support. You'll find the answer there.
+      limited:
+        empty: Write a question first.
+        too_long: Keep it under %{max} characters.
+        daily:
+          one: You've asked %{count} question today. Try again tomorrow.
+          other: You've asked %{count} questions today. Try again tomorrow.
+        paused: Questions are paused until tomorrow. They were about something other than the app.
+        budget: The assistant is resting until next month.
+    handoff:
+      message: "Question for the assistant it couldn't answer: %{question}"
+    tools:
+      other: Checked the app
+      search_guide: Searched the guide
+      read_guide_section: Read the guide
+    # A tool as a source, under the answer ("Sources: your order · Guide › …").
+    sources:
+      other: your account
+  backstage:
+    assistant_accounts:
+      index:
+        title: Assistant
+        description: This month's questions per account, by outcome, and the tokens spent. Each account can spend %{cap} tokens a month. Counts only.
+        unavailable: No provider key is configured, so the assistant is off everywhere.
+        empty: No accounts yet
+        account: Account
+        tokens: Tokens
+        status: Assistant
+        turn_on: Turn on
+        turn_on_for: Turn the assistant on for %{account}
+        turn_off_for: Turn the assistant off for %{account}
+        turn_off: Turn off
+        verdicts:
+          answered: Answered
+          off_topic: Off topic
+          no_source: No source
+          handed_off: To support
+          failed: Failed
+          limited: Limited
+        pages:
+          title: Pages asked about
+          description: The pages people asked from most this month, across accounts. Where many go unanswered, the guide is missing a section.
+          empty: No questions this month
+          page: Page
+          questions: Questions
+          unanswered: Unanswered
+      activations:
+        create:
+          done: The assistant is on for %{account}.
+        destroy:
+          done: The assistant is off for %{account}.

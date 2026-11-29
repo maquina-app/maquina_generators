@@ -1,0 +1,38 @@
+<%# locals: (page:, record: nil, return_focus: nil) %>
+<%# The assistant panel (maquina:assistant), rendered once in the layout. It
+    opens from any components/drawer/trigger pointed at it (for_id:
+    "drawer-provider-assistant", see assistant/_trigger) or the shortcut.
+    record is the record on screen, if any, signed for the assistant;
+    return_focus, a selector for where focus goes when the panel closes and
+    whatever opened it is gone (an item of a menu that closed). Answers
+    arrive over the user's own stream. outlet: nil keeps the app's own unscoped
+    drawer triggers from toggling this one. %>
+<% if Assistant.enabled_for?(Current.user) %>
+  <%= render "components/drawer/provider", name: "assistant", cookie_name: "assistant_drawer", keyboard_shortcut: "j",
+        data: {outlet: nil, controller: "assistant-panel", action: "drawer:stateChanged->assistant-panel#focusQuestion",
+          assistant_panel_return_focus_value: return_focus,
+          assistant_panel_count_format_value: t("assistant.panel.count", count: "%{count}", max: "%{max}", left: "%{left}"),
+          assistant_panel_empty_count_format_value: t("assistant.panel.max", max: Assistant::MAX_QUESTION),
+          assistant_panel_count_alert_format_value: t("assistant.panel.count_alert", left: "%{left}")} do %>
+    <%= render "components/drawer", id: "assistant_drawer", side: :right, state: drawer_state("assistant_drawer"),
+          aria_label: t("assistant.panel.title") do %>
+      <%= render "components/drawer/header" do %>
+        <%= render "components/drawer/title", css_classes: "flex items-center gap-2" do %>
+          <%= t("assistant.panel.title") %>
+          <%= render "components/badge", variant: :secondary, size: :sm do %><%= t("assistant.panel.beta") %><% end %>
+        <% end %>
+        <%= render "components/drawer/description", text: t("assistant.panel.description") %>
+      <% end %>
+      <%= render "components/drawer/content" do %>
+        <%= turbo_stream_from Current.user, :assistant %>
+        <div id="assistant_thread" class="grid gap-4" role="log" aria-relevant="additions" aria-label="<%= t("assistant.panel.thread") %>">
+          <%= render partial: "assistant/exchange",
+                collection: Current.user.assistant_exchanges.today.chronologically.last(10), as: :exchange %>
+        </div>
+      <% end %>
+      <%= render "components/drawer/footer" do %>
+        <%= render "assistant/form", page:, record: record&.to_sgid(for: "assistant")&.to_s %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

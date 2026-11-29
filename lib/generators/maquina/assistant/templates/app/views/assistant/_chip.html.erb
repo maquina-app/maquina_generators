@@ -1,0 +1,3 @@
+<%# locals: (text:) %>
+<%# A step the assistant took: a tool it ran or a guide page it read. %>
+<%= render "components/badge", variant: :outline, size: :sm, css_classes: "rounded-full bg-card font-normal text-muted-foreground" do %><%= text %><% end %>

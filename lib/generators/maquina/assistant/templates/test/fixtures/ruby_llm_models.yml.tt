@@ -1,0 +1,11 @@
+# The assistant's model, so a chat's first save finds it here instead of
+# loading ruby_llm's whole registry into the table (maquina:assistant).
+_fixture:
+  model_class: RubyLLM::ActiveRecord::Model
+
+assistant:
+  model_id: <%= options[:model] %>
+  name: <%= options[:model] %>
+  provider: <%= options[:provider] %>
+  context_window: 1048576
+  capabilities: ["function_calling"]

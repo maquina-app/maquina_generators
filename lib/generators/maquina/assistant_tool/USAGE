@@ -1,0 +1,8 @@
+Description:
+  Adds a read-only tool to the assistant (maquina:assistant): a class in
+  app/models/assistant/tools/ that the agent is built with, and its test. The
+  tool runs as the asking user, returns names as placeholders and cites what it
+  read, so the answer check can verify the answer rests on it.
+
+Examples:
+  rails g maquina:assistant_tool order_status --description "Why an order can't ship yet"

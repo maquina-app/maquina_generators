@@ -1,0 +1,5 @@
+# <%= File.basename(destination_root).titleize %>
+
+Describe the app here in a few sentences: what it does, who uses it, and the
+words its screens use. Both the classifier and the agent read this first, so it
+decides what counts as a question about the app.

@@ -1,0 +1,93 @@
+es:
+  assistant:
+    panel:
+      title: Pregúntale a la app
+      description: Sobre cómo usar la app. Ve lo que tú puedes ver.
+      beta: Beta
+      label: Tu pregunta
+      placeholder: Pregunta sobre la app…
+      hint: Enter envía · Shift+Enter, salto de línea
+      max: "Máx. %{max} caracteres"
+      quota: "%{count} de %{max} hoy"
+      quota_off_topic: "%{count} fuera de tema"
+      thread: Conversación con el asistente
+      send: Preguntar
+      count: "%{count} de %{max} · quedan %{left}"
+      count_alert: "Quedan %{left} caracteres"
+      open: Pregúntale a la app
+    exchange:
+      you: "Tú:"
+      assistant: "Asistente:"
+      checking: Revisando…
+      checked: Lo que revisó
+      guide: Guía
+      guide_page: "Guía · %{page}"
+      guide_source: "Guía › %{page} › %{title}"
+      sources:
+        one: "Fuente:"
+        other: "Fuentes:"
+      suggestions_label: Preguntas que sí puedo responder
+      # Bajo una respuesta fuera de tema, para ponerlas en la caja. Agrega
+      # algunas que responda la guía, p. ej. - "¿Cómo invito a alguien de mi equipo?"
+      suggestions: []
+      off_topic: Solo puedo ayudarte con la app — cómo hacer algo, por qué algo no te deja avanzar o qué significa un mensaje.
+      no_source: No encontré eso en la guía, así que no te lo puedo confirmar.
+      failed: No pude responder eso ahora.
+      report: Eso lo atiende soporte, no la guía.
+      handoff_ask: ¿Quieres que se lo pase a soporte?
+      handoff: Pasárselo a soporte…
+      handoff_confirm: ¿Enviar esto a soporte?
+      handoff_quote: "«%{question}»"
+      handoff_cancel: Cancelar
+      handoff_send: Enviar a soporte
+      handed_off: Se lo pasamos a soporte. Ahí verás la respuesta.
+      limited:
+        empty: Escribe primero una pregunta.
+        too_long: Que no pase de %{max} caracteres.
+        daily:
+          one: Hoy ya hiciste %{count} pregunta. Intenta de nuevo mañana.
+          other: Hoy ya hiciste %{count} preguntas. Intenta de nuevo mañana.
+        paused: Las preguntas quedan en pausa hasta mañana. Eran sobre algo distinto a la app.
+        budget: El asistente descansa hasta el próximo mes.
+    handoff:
+      message: "Pregunta que el asistente no pudo responder: %{question}"
+    tools:
+      other: Consulté la app
+      search_guide: Busqué en la guía
+      read_guide_section: Leí la guía
+    # Una herramienta como fuente, bajo la respuesta ("Fuentes: tu pedido · Guía › …").
+    sources:
+      other: tu cuenta
+  backstage:
+    assistant_accounts:
+      index:
+        title: Asistente
+        description: Las preguntas del mes por cuenta, por resultado, y los tokens usados. Cada cuenta puede usar %{cap} tokens al mes. Solo conteos.
+        unavailable: No hay llave del proveedor configurada, así que el asistente está apagado en todas las cuentas.
+        empty: Todavía no hay cuentas
+        account: Cuenta
+        tokens: Tokens
+        status: Asistente
+        turn_on: Encender
+        turn_on_for: Encender el asistente para %{account}
+        turn_off_for: Apagar el asistente para %{account}
+        turn_off: Apagar
+        verdicts:
+          answered: Respondidas
+          off_topic: Fuera de tema
+          no_source: Sin fuente
+          handed_off: A soporte
+          failed: Fallidas
+          limited: Limitadas
+        pages:
+          title: Páginas con preguntas
+          description: Las páginas de donde más se preguntó este mes, en todas las cuentas. Donde muchas quedan sin respuesta, a la guía le falta una sección.
+          empty: Este mes nadie ha preguntado
+          page: Página
+          questions: Preguntas
+          unanswered: Sin respuesta
+      activations:
+        create:
+          done: El asistente está encendido para %{account}.
+        destroy:
+          done: El asistente está apagado para %{account}.

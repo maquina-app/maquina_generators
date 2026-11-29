@@ -1,0 +1,13 @@
+<%# Under an off-topic refusal: questions the assistant does answer. One puts its
+    text in the question box (assistant-panel#suggest); it isn't sent. %>
+<% suggestions = Array(t("assistant.exchange.suggestions", default: [])) %>
+<% if suggestions.any? %>
+  <ul class="flex flex-wrap gap-1.5" aria-label="<%= t("assistant.exchange.suggestions_label") %>">
+    <% suggestions.each do |suggestion| %>
+      <li>
+        <button type="button" class="h-auto rounded-full bg-card px-2.5 py-1 text-xs font-normal" data-component="button" data-variant="outline" data-size="sm"
+                data-action="assistant-panel#suggest" data-assistant-panel-question-param="<%= suggestion %>"><%= suggestion %></button>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

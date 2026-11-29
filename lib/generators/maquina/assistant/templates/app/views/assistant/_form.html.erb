@@ -1,0 +1,34 @@
+<%# locals: (page:, record: nil) %>
+<%# The question form, replaced blank after each question. assistant-panel
+    adds the screen's error messages before it submits (#collect), and keeps a
+    question being typed through a page refresh's morph (#keep). %>
+<%= form_with url: assistant_exchanges_path, id: "assistant_form", class: "grid gap-2 w-full", data: {component: "form", action: "submit->assistant-panel#collect"} do |form| %>
+  <%= hidden_field_tag :page, page, id: nil %>
+  <%= hidden_field_tag :record, record, id: nil if record %>
+  <div data-form-part="group">
+    <%= label_tag :assistant_question, t("assistant.panel.label"), class: "sr-only" %>
+    <%= text_area_tag :question, nil, id: "assistant_question", rows: 3, required: true, maxlength: Assistant::MAX_QUESTION,
+          placeholder: t("assistant.panel.placeholder"), aria: {describedby: "assistant_question_hint assistant_quota"},
+          data: {component: "textarea", assistant_panel_target: "question",
+            action: "keydown.enter->assistant-panel#send input->assistant-panel#count turbo:before-morph-element->assistant-panel#keep"} %>
+    <%# Under the box: what's typed and what's left as it's typed (assistant-panel#count; a
+        screen reader hears it only near the limit, from the live region below; kept through a
+        morph with the question), and today's questions. %>
+    <p id="assistant_question_hint" class="sr-only"><%= t("assistant.panel.hint") %></p>
+    <div class="flex flex-wrap items-start justify-between gap-x-2 text-xs text-muted-foreground">
+      <span class="whitespace-nowrap tabular-nums data-[near-limit]:text-destructive" aria-hidden="true"
+            data-assistant-panel-target="count" data-action="turbo:before-morph-element->assistant-panel#keepCount">
+        <%= t("assistant.panel.max", max: Assistant::MAX_QUESTION) %>
+      </span>
+      <% asked, off_topic = Current.user.assistant_exchanges.asked_today %>
+      <span id="assistant_quota" class="ml-auto whitespace-nowrap tabular-nums">
+        <%= safe_join([t("assistant.panel.quota", count: asked, max: Assistant::DAILY_QUESTIONS),
+              (t("assistant.panel.quota_off_topic", count: off_topic) if off_topic.positive?)].compact, " · ") %>
+      </span>
+    </div>
+    <span class="sr-only" aria-live="polite" data-assistant-panel-target="countAlert"></span>
+  </div>
+  <div class="flex justify-end">
+    <%= form.submit t("assistant.panel.send"), data: {component: "button", variant: "primary", size: "sm", assistant_panel_target: "submit"} %>
+  </div>
+<% end %>

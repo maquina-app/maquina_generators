@@ -1,0 +1,36 @@
+<%# locals: (exchange:) %>
+<%# One question and what became of it, as two bubbles. Replaced when the answer
+    arrives (Assistant::Exchange#broadcast_exchange). Names come back filled in
+    from the user's vault: the stored text only has placeholders. A refusal
+    takes the warning tint; one the assistant couldn't answer offers support's
+    card below it. %>
+<% verdict = exchange.stalled? ? "failed" : exchange.verdict %>
+<%= tag.div id: dom_target(exchange), class: "grid gap-2", data: {assistant_panel_target: "exchange"}, aria: {busy: (true if verdict == "pending")} do %>
+  <p class="sr-only"><%= t("assistant.exchange.you") %></p>
+  <p class="justify-self-end max-w-[92%] rounded-[0.75rem] rounded-br-[0.25rem] bg-primary px-3 py-2 text-sm text-primary-foreground whitespace-pre-line"><%= exchange.shown_vault.fill(exchange.question) %></p>
+
+  <%= tag.div class: ["justify-self-start max-w-[92%] rounded-[0.75rem] rounded-bl-[0.25rem] px-3 py-2 text-sm grid gap-2",
+        verdict.in?(%w[off_topic limited]) ? "bg-[var(--warning,var(--muted))] text-[var(--warning-foreground,var(--foreground))]" : "bg-muted text-foreground"] do %>
+    <p class="sr-only"><%= t("assistant.exchange.assistant") %></p>
+    <% case verdict %>
+    <% when "pending" %>
+      <p class="text-muted-foreground"><%= t("assistant.exchange.checking") %></p>
+      <div id="<%= dom_target(exchange, :progress) %>" class="flex flex-wrap gap-1.5"></div>
+    <% when "answered" %>
+      <%= render "assistant/checked", exchange: %>
+      <%= render "assistant/answer", exchange: %>
+      <%= render "assistant/sources", exchange: %>
+    <% when "off_topic" %>
+      <p><%= t("assistant.exchange.off_topic") %></p>
+      <%= render "assistant/suggestions" %>
+    <% when "limited" %>
+      <p><%= t("assistant.exchange.limited.#{exchange.limit_reason}", count: Assistant::DAILY_QUESTIONS, max: Assistant::MAX_QUESTION) %></p>
+    <% when "no_source", "failed" %>
+      <p><%= t(exchange.report? ? "assistant.exchange.report" : "assistant.exchange.#{verdict}") %><%= " #{t("assistant.exchange.handoff_ask")}" if exchange.hand_off? %></p>
+    <% when "handed_off" %>
+      <p><%= t("assistant.exchange.handed_off") %></p>
+    <% end %>
+  <% end %>
+
+  <%= render "assistant/handoff", exchange: exchange if exchange.hand_off? %>
+<% end %>

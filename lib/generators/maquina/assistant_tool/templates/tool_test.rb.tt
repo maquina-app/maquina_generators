@@ -1,0 +1,14 @@
+require "test_helper"
+
+class Assistant::Tools::<%= class_name %>Test < ActiveSupport::TestCase
+  include AssistantTestHelper
+
+  test "a record outside the user's account is refused" do
+    agent = AssistantAgent.new(user: users(:backstage_member), vault: users(:backstage_member).build_assistant_vault)
+
+    result = Assistant::Tools::<%= class_name %>.new(agent).execute(subject: "[[unknown_1]]")
+
+    assert result[:error]
+    assert_empty agent.sources
+  end
+end

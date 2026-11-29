@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+## [0.13.0] - 2026-11-29
+
+### Added
+
+- `maquina:assistant` generator: an in-app help assistant on Nexo and ruby_llm. Signed-in users ask how to do something, why the app won't let them, or what a message means.
+  - Five checks, each failing closed:
+    - intake limits and placeholders for every name and identifier, kept in an encrypted per-user vault;
+    - a classifier call that stops off-topic questions before the agent;
+    - a read-only agent whose only sources are the guide and the app's tools;
+    - an answer check: cited sources read this turn, links only to the guide or given records, only issued placeholders;
+    - per-account counts and a switch in the backstage.
+  - Defaults to Ollama Cloud with DeepSeek V4.1 Flash (`--provider`, `--model`). The key goes in credentials.
+  - Needs maquina-components 0.8.2 or later: the panel is a drawer rendered from the layout, and earlier versions put the page inside its close button.
+  - Panel in a maquina_components drawer, answers over Turbo Streams, hand-off to `maquina:problem_reports`, a daily purge after 30 days quiet, EN/ES copy, and tests that script the model with `RubyLLM::TestHelper`.
+  - The panel shows each answer's steps and sources:
+    - chips for the tools it ran and the guide pages it read;
+    - a "Sources:" line linking each guide section it cites.
+  - An off-topic refusal offers suggested questions (`assistant.exchange.suggestions`, empty until the app adds some).
+  - A question the assistant couldn't answer, or one asking to report something, gets a confirm card that quotes it; nothing goes to support without its button.
+  - Under the box, the panel shows the character count and today's questions, including the off-topic ones.
+  - A Beta badge sits beside the title.
+  - The agent's message carries the current date and time and the time zone (`now`, `time_zone`), and its instructions say to take "today" or "tomorrow" from there, never from what the model remembers.
+  - The backstage adds a "sent to support" count per account, and the pages asked about most with how many went unanswered.
+- `maquina:assistant_tool NAME`: adds a read-only tool for the assistant, with its test.
+
 ## [0.12.0] - 2026-11-28
 
 ### Added
