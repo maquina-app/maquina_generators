@@ -11,6 +11,7 @@ en:
       thread: Conversation with the assistant
       send: Ask
       open: Ask the app
+      close: Close
     exchange:
       you: "You:"
       assistant: "Assistant:"

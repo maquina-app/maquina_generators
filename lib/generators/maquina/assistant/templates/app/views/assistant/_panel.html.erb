@@ -10,10 +10,16 @@
         data: {outlet: nil, controller: "assistant-panel", action: "drawer:stateChanged->assistant-panel#focusQuestion"} do %>
     <%= render "components/drawer", id: "assistant_drawer", side: :right, state: drawer_state("assistant_drawer"),
           aria_label: t("assistant.panel.title") do %>
-      <%= render "components/drawer/header" do %>
-        <%= render "components/drawer/title", text: t("assistant.panel.title") %>
-        <%= render "components/drawer/description", text: t("assistant.panel.description") %>
-      <% end %>
+      <%# components/drawer/header's markup, with the close button given an (empty) block of its own:
+          rendered bare by the header partial, the close button's yield brings in the layout's page,
+          since this drawer sits in a layout. %>
+      <div data-drawer-part="header">
+        <div data-drawer-part="header-content">
+          <%= render "components/drawer/title", text: t("assistant.panel.title") %>
+          <%= render "components/drawer/description", text: t("assistant.panel.description") %>
+        </div>
+        <%= render "components/drawer/close", "aria-label": t("assistant.panel.close") do %><% end %>
+      </div>
       <%= render "components/drawer/content" do %>
         <%= turbo_stream_from Current.user, :assistant %>
         <div id="assistant_thread" class="grid gap-4" role="log" aria-relevant="additions" aria-label="<%= t("assistant.panel.thread") %>">

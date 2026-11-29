@@ -5,13 +5,14 @@
 #     api_key: ...
 #     model: <%= options[:model] %>
 #
-# Without a key the panel never shows (Assistant.available?).
+# ASSISTANT_API_KEY works too (a Kamal secret). Without a key the panel never
+# shows (Assistant.available?).
 assistant = Rails.application.credentials.assistant || {}
 model = assistant[:model].presence || "<%= options[:model] %>"
 Rails.application.config.x.assistant.model = model
 
 RubyLLM.configure do |config|
-  config.<%= options[:provider] %>_api_key = assistant[:api_key]
+  config.<%= options[:provider] %>_api_key = assistant[:api_key] || ENV["ASSISTANT_API_KEY"]
   # Ours, so a thread's first save never resolves ruby_llm's own default.
   config.default_model = model
 end

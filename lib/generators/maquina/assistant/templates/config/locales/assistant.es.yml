@@ -11,6 +11,7 @@ es:
       thread: Conversación con el asistente
       send: Preguntar
       open: Pregúntale a la app
+      close: "Cerrar"
     exchange:
       you: "Tú:"
       assistant: "Asistente:"

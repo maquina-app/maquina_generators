@@ -10,9 +10,10 @@
       <% block["list"].each do |item| %><li><%= vault.fill(item) %></li><% end %>
     </ul>
   <% elsif (link = block["link"]) %>
+    <%# Paths only, built by the app; the leading "/" keeps any scheme out. %>
     <% to = Assistant::Guide.find(link["to"])&.url || Assistant.path_for(vault.record_for(link["to"])) %>
     <% if to %>
-      <%= link_to vault.fill(link["text"]), to, class: "font-medium text-primary underline-offset-4 hover:underline" %>
+      <%= link_to vault.fill(link["text"]), "/#{to.delete_prefix("/")}", class: "font-medium text-primary underline-offset-4 hover:underline" %>
     <% else %>
       <p><%= vault.fill(link["text"]) %></p>
     <% end %>
