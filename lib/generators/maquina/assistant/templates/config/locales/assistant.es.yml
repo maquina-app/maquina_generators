@@ -10,6 +10,8 @@ es:
         other: "%{count} preguntas al día · Enter envía, Shift+Enter, nueva línea"
       thread: Conversación con el asistente
       send: Preguntar
+      count: "%{count} de %{max} · quedan %{left}"
+      count_alert: "Quedan %{left} caracteres"
       open: Pregúntale a la app
     exchange:
       you: "Tú:"

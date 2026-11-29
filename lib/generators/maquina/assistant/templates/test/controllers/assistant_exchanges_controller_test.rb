@@ -14,6 +14,8 @@ class AssistantExchangesControllerTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_select "#assistant_drawer form[action=?] textarea[maxlength=?]", assistant_exchanges_path, Assistant::MAX_QUESTION.to_s
+    assert_select "#assistant_drawer [data-assistant-panel-target=count]", text: I18n.t("assistant.panel.count", count: 0, max: Assistant::MAX_QUESTION, left: Assistant::MAX_QUESTION)
+    assert_select "#drawer-provider-assistant[data-assistant-panel-count-format-value*='%{left}']"
   end
 
   test "a question comes back in the thread with a blank form" do

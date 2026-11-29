@@ -10,10 +10,19 @@
     <%= text_area_tag :question, nil, id: "assistant_question", rows: 3, required: true, maxlength: Assistant::MAX_QUESTION,
           placeholder: t("assistant.panel.placeholder"), aria: {describedby: "assistant_question_hint"},
           data: {component: "textarea", assistant_panel_target: "question",
-            action: "keydown.enter->assistant-panel#send turbo:before-morph-element->assistant-panel#keep"} %>
+            action: "keydown.enter->assistant-panel#send input->assistant-panel#count turbo:before-morph-element->assistant-panel#keep"} %>
+    <%# What's typed and what's left, as it's typed (assistant-panel#count); a screen reader hears it only
+        near the limit, from the live region below. Kept through a morph with the question. %>
+    <div class="flex items-start justify-between gap-2 text-xs text-muted-foreground">
+      <span id="assistant_question_hint"><%= t("assistant.panel.hint", count: Assistant::DAILY_QUESTIONS) %></span>
+      <span class="shrink-0 whitespace-nowrap tabular-nums data-[near-limit]:text-destructive" aria-hidden="true"
+            data-assistant-panel-target="count" data-action="turbo:before-morph-element->assistant-panel#keepCount">
+        <%= t("assistant.panel.count", count: 0, max: Assistant::MAX_QUESTION, left: Assistant::MAX_QUESTION) %>
+      </span>
+    </div>
+    <span class="sr-only" aria-live="polite" data-assistant-panel-target="countAlert"></span>
   </div>
-  <div class="flex items-center justify-between gap-2">
-    <span id="assistant_question_hint" class="text-xs text-muted-foreground"><%= t("assistant.panel.hint", count: Assistant::DAILY_QUESTIONS) %></span>
+  <div class="flex justify-end">
     <%= form.submit t("assistant.panel.send"), data: {component: "button", variant: "primary", size: "sm", assistant_panel_target: "submit"} %>
   </div>
 <% end %>

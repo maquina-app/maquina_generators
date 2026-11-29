@@ -10,7 +10,9 @@
 <% if Assistant.enabled_for?(Current.user) %>
   <%= render "components/drawer/provider", name: "assistant", cookie_name: "assistant_drawer", keyboard_shortcut: "j",
         data: {outlet: nil, controller: "assistant-panel", action: "drawer:stateChanged->assistant-panel#focusQuestion",
-          assistant_panel_return_focus_value: return_focus} do %>
+          assistant_panel_return_focus_value: return_focus,
+          assistant_panel_count_format_value: t("assistant.panel.count", count: "%{count}", max: "%{max}", left: "%{left}"),
+          assistant_panel_count_alert_format_value: t("assistant.panel.count_alert", left: "%{left}")} do %>
     <%= render "components/drawer", id: "assistant_drawer", side: :right, state: drawer_state("assistant_drawer"),
           aria_label: t("assistant.panel.title") do %>
       <%= render "components/drawer/header" do %>

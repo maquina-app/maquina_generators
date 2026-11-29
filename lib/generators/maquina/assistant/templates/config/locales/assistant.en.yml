@@ -10,6 +10,8 @@ en:
         other: "%{count} questions a day · Enter sends, Shift+Enter starts a new line"
       thread: Conversation with the assistant
       send: Ask
+      count: "%{count} of %{max} · %{left} left"
+      count_alert: "%{left} characters left"
       open: Ask the app
     exchange:
       you: "You:"
