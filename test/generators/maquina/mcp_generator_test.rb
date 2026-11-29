@@ -381,6 +381,9 @@ class Maquina::Generators::McpGeneratorTest < Rails::Generators::TestCase
 
   private
 
+  # The Clave gate: these tests fake a Clave app.
+  def clave? = true
+
   def oauth_mcp_model(flag_name: nil)
     ERB.new(File.read(File.join(OAUTH_TEMPLATES, "app/models/mcp.rb.tt")), trim_mode: "-").result(binding)
   end

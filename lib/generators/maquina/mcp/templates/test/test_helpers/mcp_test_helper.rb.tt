@@ -14,25 +14,39 @@
 # mcp_flag(false) to test it off. Both go through the ENV fallback in
 # Mcp.enabled_for?: if the app moves its flag elsewhere, change mcp_flag.
 #
+<% unless rails_auth? -%>
 # The admin-only tools are for people on the backstage list
 # (User#backstage_access?). Every test starts with the mcp_admin fixture on it,
 # through config.x.backstage_emails, which User.backstage_emails reads first.
+<% else -%>
+# The admin-only tools are for admins of an account with the backstage on
+# (User#backstage_access?). Every test starts with the mcp account's
+# allow_backstage on, so mcp_admin has them and mcp_member does not.
+<% end -%>
 module McpTestHelper
   MCP_PROTOCOL_VERSION_META = "io.modelcontextprotocol/protocolVersion"
   MCP_CLIENT_CAPABILITIES_META = "io.modelcontextprotocol/clientCapabilities"
   # Integration tests run on www.example.com, so tokens are issued for it.
   MCP_RESOURCE = "http://www.example.com/mcp"
+<% unless rails_auth? -%>
   MCP_BACKSTAGE_EMAILS = %w[mcp-admin@example.com].freeze
+<% end -%>
 
   def self.included(base)
     base.setup do
       mcp_flag(true)
+<% unless rails_auth? -%>
       @backstage_emails_before = Rails.configuration.x.backstage_emails
       Rails.configuration.x.backstage_emails = MCP_BACKSTAGE_EMAILS.dup
+<% else -%>
+      accounts(:mcp).update_column(:allow_backstage, true) if respond_to?(:accounts, true) # fixture accessors are private
+<% end -%>
     end
     base.teardown do
       restore_mcp_flag
+<% unless rails_auth? -%>
       Rails.configuration.x.backstage_emails = @backstage_emails_before
+<% end -%>
     end
   end
 

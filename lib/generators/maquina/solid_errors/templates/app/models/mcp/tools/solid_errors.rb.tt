@@ -28,11 +28,20 @@ module Mcp
           name: "list_failures",
           description: "List unresolved application errors, newest first. Covers request errors and " \
             "background-job failures. Each entry has the fingerprint, exception class, message, " \
-            "occurrence count, last_seen (ISO 8601 UTC) and, for a job failure, the job class, job id " \
-            "and arguments. Sensitive values read [REDACTED]. Returns at most 50 entries.",
+            "occurrence count, last_seen (ISO 8601 UTC), for a request error who and where it happened " \
+            "(request_id, method, path, user_id, account_id) and, for a job failure, the job class, job id " \
+            "and arguments. Sensitive values read [REDACTED]. Returns at most 50 entries. Pass user_id " \
+            "or account_id to see only the errors that user or account hit, and since to see only " \
+            "errors seen after a time.",
           inputSchema: {
             "$schema": SCHEMA, type: "object",
-            properties: {limit: {type: "integer", description: "Number of errors to return, 1-50. Default 20."}},
+            properties: {
+              limit: {type: "integer", description: "Number of errors to return, 1-50. Default 20."},
+              user_id: {type: "integer", description: "Only errors this user hit."},
+              account_id: {type: "integer", description: "Only errors hit inside this account."},
+              since: {type: "string", description: "ISO 8601 time, e.g. 2026-11-28T15:00:00Z. Only errors seen " \
+                "after it. With user_id or account_id it defaults to 7 days ago."}
+            },
             required: [], additionalProperties: false
           },
           annotations: {readOnlyHint: true}
@@ -78,8 +87,8 @@ module Mcp
         }
       ].freeze
 
-      def self.list_failures(scope:, limit: 20)
-        overview = ::FailureTriage.overview(limit: capped(limit))
+      def self.list_failures(scope:, limit: 20, user_id: nil, account_id: nil, since: nil)
+        overview = ::FailureTriage.overview(limit: capped(limit), user_id: user_id, account_id: account_id, since: parse_time(since))
 
         {failures: overview[:exceptions].map { |error| with_utc_times(error) }, generated_at: utc(overview[:generated_at])}
       end
@@ -108,7 +117,16 @@ module Mcp
 
       def self.with_utc_times(error) = error.merge(last_seen: utc(error[:last_seen])).compact
 
-      private_class_method :capped, :utc, :with_utc_times
+      # The schema checks only that since is a string.
+      def self.parse_time(value)
+        return if value.nil?
+
+        Time.iso8601(value)
+      rescue ArgumentError
+        raise Mcp::ToolError, "since must be an ISO 8601 time such as 2026-11-28T15:00:00Z"
+      end
+
+      private_class_method :capped, :utc, :with_utc_times, :parse_time
     end
   end
 end

@@ -8,6 +8,11 @@ module Maquina
 
       source_root File.expand_path("templates", __dir__)
 
+      USERS_FIXTURES = "test/fixtures/users.yml"
+      ACCOUNTS_FIXTURES = "test/fixtures/accounts.yml"
+      # A top-level fixture: its label line and the indented lines under it.
+      FIXTURE_ENTRY = /^[a-z_][a-z0-9_]*:\n(?:[ \t]+.*\n)*/
+
       class_option :skip_views, type: :boolean, default: false,
         desc: "Skip view templates"
       class_option :quiet, type: :boolean, default: false,
@@ -105,6 +110,22 @@ module Maquina
           "db/migrate/add_account_fields_to_users.rb"
       end
 
+      # 10b. Fixtures. Rails' authentication generator writes the users one and
+      #      two with no account, which add_account_fields_to_users makes NOT
+      #      NULL, so every test that loads fixtures failed. Each user fixture
+      #      without one joins the `one` account.
+      def update_fixtures
+        users = File.join(destination_root, USERS_FIXTURES)
+        return unless File.exist?(users)
+
+        content = File.read(users)
+        updated = content.gsub(FIXTURE_ENTRY) { |entry| entry.match?(/^  account:/) ? entry : "#{entry}  account: one\n" }
+        return if updated == content
+
+        add_account_fixture
+        create_file USERS_FIXTURES, updated, force: true
+      end
+
       # 11. Post-install message
       def show_post_install
         return if options[:quiet]
@@ -127,6 +148,17 @@ module Maquina
       end
 
       private
+
+      def add_account_fixture
+        entry = "one:\n  name: One\n"
+        path = File.join(destination_root, ACCOUNTS_FIXTURES)
+        return create_file(ACCOUNTS_FIXTURES, entry) unless File.exist?(path)
+
+        content = File.read(path)
+        return if content.match?(/^one:/)
+
+        append_to_file ACCOUNTS_FIXTURES, (content.empty? || content.end_with?("\n\n")) ? entry : "\n#{entry}"
+      end
 
       def migration_version
         "[#{Rails::VERSION::MAJOR}.#{Rails::VERSION::MINOR}]"

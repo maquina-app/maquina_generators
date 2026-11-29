@@ -364,12 +364,18 @@ class Maquina::Generators::AppGeneratorTest < Rails::Generators::TestCase
     assert_match(/registrations\/new/, output)
   end
 
-  test "passkeys need clave" do
-    %w[none registration].each do |auth|
-      error = assert_raises(Thor::Error) { run_generator ["--auth", auth, "--passkeys"], debug: true }
-      assert_match(/--auth clave --passkeys/, error.message)
-    end
+  test "passkeys need a sign-in" do
+    error = assert_raises(Thor::Error) { run_generator %w[--auth none --passkeys], debug: true }
+    assert_match(/--passkeys builds on the app's sign-in\. Run with `--auth clave` or `--auth registration`\./, error.message)
     assert_no_file "Procfile.dev"
+  end
+
+  test "passkeys and MCP run on registration too" do
+    output = run_generator %w[--auth registration --passkeys --mcp]
+
+    assert_match(%r{Visit /passkeys to add a passkey}, output)
+    assert_match(/update!\(allow_backstage: true\)/, output)
+    assert_no_match(/username: your_user/, output)
   end
 
   test "passkeys show up in the home page, README and post-install" do
@@ -396,11 +402,9 @@ class Maquina::Generators::AppGeneratorTest < Rails::Generators::TestCase
     assert_no_match(/passkey/, output)
   end
 
-  test "mcp needs clave" do
-    %w[none registration].each do |auth|
-      error = assert_raises(Thor::Error) { run_generator ["--auth", auth, "--mcp"], debug: true }
-      assert_match(/--mcp builds on clave\. Run with `--auth clave --mcp`\./, error.message)
-    end
+  test "mcp needs a sign-in" do
+    error = assert_raises(Thor::Error) { run_generator %w[--auth none --mcp], debug: true }
+    assert_match(/--mcp builds on the app's sign-in\. Run with `--auth clave` or `--auth registration`\./, error.message)
     assert_no_file "Procfile.dev"
   end
 

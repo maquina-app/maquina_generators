@@ -1,10 +1,12 @@
 require "rails/generators"
 require "rails/generators/migration"
+require_relative "../auth_flavor"
 
 module Maquina
   module Generators
     class OauthGenerator < Rails::Generators::Base
       include Rails::Generators::Migration
+      include AuthFlavor
 
       source_root File.expand_path("templates", __dir__)
 
@@ -20,11 +22,12 @@ module Maquina
       STATIC_FILE_PREFIXES = /(STATIC_FILE_PREFIXES = %w\[)([^\]]*)(\])/
       OAUTH_EXEMPTED = /start_with\?\([^)]*"\/mcp", "\/oauth\/token"|STATIC_FILE_PREFIXES = %w\[[^\]]*\/mcp \/oauth\/token/
 
-      # The people and account the generated tests (and maquina:mcp's) sign in as.
+      # The people and account the generated tests (and maquina:mcp's) sign in
+      # as, with their role (auth_fixture_attributes adds what the sign-in needs).
       USER_FIXTURES = {
-        "mcp_member" => {"email_address" => "mcp-member@example.com", "name" => "MCP Member", "role" => "member"},
-        "mcp_admin" => {"email_address" => "mcp-admin@example.com", "name" => "MCP Admin", "role" => "admin"},
-        "mcp_other" => {"email_address" => "mcp-other@example.com", "name" => "MCP Other", "role" => "member"}
+        "mcp_member" => [{"email_address" => "mcp-member@example.com", "name" => "MCP Member"}, "member"],
+        "mcp_admin" => [{"email_address" => "mcp-admin@example.com", "name" => "MCP Admin"}, "admin"],
+        "mcp_other" => [{"email_address" => "mcp-other@example.com", "name" => "MCP Other"}, "member"]
       }.freeze
 
       class_option :prefix, type: :string, default: "/settings",
@@ -42,12 +45,10 @@ module Maquina
         (existing && existing >= current) ? existing.succ : current
       end
 
-      # 1. The consent screen signs people in through Clave's email code.
-      def require_clave
-        unless %w[app/models/email_verification.rb app/controllers/concerns/authentication.rb]
-            .all? { |path| File.exist?(File.join(destination_root, path)) }
-          raise Thor::Error, "maquina:oauth signs people in through Clave. Run `rails g maquina:clave` first."
-        end
+      # 1. The consent screen signs people in through the app's own sign-in:
+      #    Clave's email code or Rails' password (AuthFlavor).
+      def require_authentication
+        require_authentication!("oauth")
 
         return if flag_name.nil? || flag_name.match?(FLAG_NAME)
 
@@ -123,16 +124,17 @@ module Maquina
         copy_file "test/fixtures/access_tokens.yml", "test/fixtures/access_tokens.yml"
 
         append_fixture "test/fixtures/accounts.yml", "mcp", {"name" => "MCP"}
-        USER_FIXTURES.each do |label, attributes|
-          append_fixture "test/fixtures/users.yml", label, attributes.merge("account" => "mcp")
+        USER_FIXTURES.each do |label, (attributes, role)|
+          append_fixture "test/fixtures/users.yml", label, attributes.merge(auth_fixture_attributes(role: role), "account" => "mcp")
         end
+        @role_pending = rails_auth? && !user_role_enum?
       end
 
       # 10. Test helper and the generated tests
       def create_tests
         template "test/test_helpers/oauth_test_helper.rb.tt", "test/test_helpers/oauth_test_helper.rb"
         copy_file "test/models/oauth_authorization_code_test.rb", "test/models/oauth_authorization_code_test.rb"
-        copy_file "test/models/access_token_test.rb", "test/models/access_token_test.rb"
+        template "test/models/access_token_test.rb.tt", "test/models/access_token_test.rb"
         copy_file "test/models/connected_application_test.rb", "test/models/connected_application_test.rb"
         copy_file "test/integration/oauth_discovery_test.rb", "test/integration/oauth_discovery_test.rb"
         template "test/integration/oauth_authorization_test.rb.tt", "test/integration/oauth_authorization_test.rb"
@@ -201,6 +203,11 @@ module Maquina
           say "  app/views/oauth/authorizations/new.html.erb     # consent: Allow / Cancel post decision=allow|deny"
           say "  app/views/oauth/authorizations/error.html.erb   # status 400, @reason"
           say "  app/views/connected_applications/index.html.erb # @connected_applications"
+          say ""
+        end
+        if @role_pending
+          say "test/fixtures/users.yml: User has no role enum, so mcp_admin, mcp_member and", :yellow
+          say "  mcp_other got no role. Give mcp_admin whatever makes a user an admin in this app."
           say ""
         end
         if @user_pending

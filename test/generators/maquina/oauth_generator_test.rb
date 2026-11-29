@@ -1,7 +1,10 @@
 require "test_helper"
+require "support/rails_auth_app"
 require "generators/maquina/oauth/oauth_generator"
 
 class Maquina::Generators::OauthGeneratorTest < Rails::Generators::TestCase
+  include RailsAuthApp
+
   tests Maquina::Generators::OauthGenerator
   destination File.expand_path("../../tmp", __dir__)
 
@@ -32,14 +35,59 @@ class Maquina::Generators::OauthGeneratorTest < Rails::Generators::TestCase
     write "test/test_helper.rb", TEST_HELPER
   end
 
-  test "refuses to run without clave" do
+  test "refuses to run without a sign-in" do
     File.delete(File.join(destination_root, "app/models/email_verification.rb"))
 
     output = capture(:stderr) { run_generator }
 
-    assert_match(/maquina:oauth signs people in through Clave\. Run `rails g maquina:clave` first\./, output)
+    assert_match(/maquina:oauth needs the app's sign-in\. Run `rails g maquina:clave` \(email code\) or `rails g maquina:registration` \(password\) first\./, output)
     assert_no_file "app/models/access_token.rb"
     assert_file "config/routes.rb", "Rails.application.routes.draw do\nend\n"
+  end
+
+  test "runs on the Rails sign-in, with no call to Clave's blocking" do
+    write_rails_auth
+
+    run_generator %w[--quiet]
+
+    assert_empty clave_only_calls
+    assert_file "app/models/access_token.rb", /token if token && Mcp\.enabled_for\?\(token\.user\)/
+    assert_file "app/models/oauth_authorization_code.rb", /Mcp\.enabled_for\?\(user\) &&/
+    assert_file "app/models/mcp.rb" do |content|
+      assert_match(/return false unless user&\.active\?/, content)
+      assert_match(/def self\.enabled_for\?\(user\)\n    return true if FLAG\.nil\?/, content)
+    end
+    assert_file "test/models/access_token_test.rb" do |content|
+      assert_no_match(/blocked user/, content)
+      assert RubyVM::InstructionSequence.compile(content)
+    end
+    assert_file "test/fixtures/users.yml" do |content|
+      assert_match(/^mcp_admin:\n  email_address: mcp-admin@example\.com\n  name: MCP Admin\n  password_digest: <%= BCrypt::Password\.create\("password"\) %>\n  role: admin\n  account: mcp\n/, content)
+      assert_match(/^mcp_member:\n(  .*\n)*  role: member\n/, content)
+    end
+  end
+
+  test "leaves the role to the app when its User has no role enum" do
+    write_rails_auth(role_enum: false)
+
+    output = run_generator
+
+    assert_file "test/fixtures/users.yml" do |content|
+      assert_match(/password_digest/, content)
+      assert_no_match(/role:/, content)
+    end
+    assert_match(/User has no role enum, so mcp_admin, mcp_member and/, output)
+  end
+
+  test "keeps Clave's blocking on the Clave sign-in" do
+    run_generator %w[--quiet]
+
+    assert_file "app/models/mcp.rb", /def self\.enabled_for\?\(user\)\n    return false if user&\.blocked\?\n    return true if FLAG\.nil\?/
+    assert_file "test/models/access_token_test.rb", /test "a blocked user's token stops working"/
+    assert_file "test/fixtures/users.yml" do |content|
+      assert_match(/^mcp_admin:\n  email_address: mcp-admin@example\.com\n  name: MCP Admin\n  role: admin\n  account: mcp\n/, content)
+      assert_no_match(/password_digest/, content)
+    end
   end
 
   test "refuses a flag that is not a plain name before changing anything" do
@@ -132,7 +180,7 @@ class Maquina::Generators::OauthGeneratorTest < Rails::Generators::TestCase
       assert_match(/PROTOCOL_VERSION = "2026-07-28"/, content)
       assert_match(/SERVER_VERSION = "0\.1\.0"/, content)
       assert_match(/^  FLAG = nil$/, content)
-      assert_match(/def self\.enabled_for\?\(user\)\n    return true if FLAG\.nil\?/, content)
+      assert_match(/def self\.enabled_for\?\(user\)\n    return false if user&\.blocked\?\n    return true if FLAG\.nil\?/, content)
       assert_match(/The app owns this\s+# method/, content)
     end
   end

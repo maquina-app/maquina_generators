@@ -4,9 +4,11 @@
 #
 # Read-only by design: nothing here mutates the errors or queue databases.
 class FailureTriage
-  def self.overview(limit: ErrorsQuery::DEFAULT_LIMIT)
+  # The filters narrow to the errors one user or account hit (see
+  # ErrorsQuery.unresolved).
+  def self.overview(limit: ErrorsQuery::DEFAULT_LIMIT, user_id: nil, account_id: nil, since: nil)
     {
-      exceptions: ErrorsQuery.unresolved(limit: limit),
+      exceptions: ErrorsQuery.unresolved(limit: limit, user_id: user_id, account_id: account_id, since: since),
       generated_at: Time.current
     }
   end

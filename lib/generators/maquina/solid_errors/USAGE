@@ -6,13 +6,18 @@ Description:
 
   Authentication tries Rails credentials (backstage.username/password)
   first, then falls back to environment variables.
-  With Clave installed, the backstage is behind the app's sign-in instead:
-  users listed under backstage.emails in credentials get in, anyone else
-  gets a 404, and the Basic Auth is taken out of the files it wrote.
+  With the app's own sign-in installed, the backstage is behind it instead,
+  and the Basic Auth is taken out of the files it wrote. With Clave, users
+  listed under backstage.emails in credentials get in; with Rails' sign-in
+  (maquina:registration), admins of an account whose allow_backstage is on
+  (a column it adds, off by default). Anyone else gets a 404.
 
   Regardless of options, ApplicationJob is patched to tag reported errors
   with the job class, arguments, and id, so background-job failures appear
-  in the Solid Errors dashboard with replayable context.
+  in the Solid Errors dashboard with replayable context. Every reported error
+  is tagged with who and where (request id, method, path, user and account
+  ids) by config/initializers/error_context.rb, and list_failures filters by
+  them. An app installed before 0.11 gets this from maquina:error_context.
 
   With --agent, it also generates read-only AI-agent triage tooling: query
   and triage objects over the errors store (with a redaction pass), a

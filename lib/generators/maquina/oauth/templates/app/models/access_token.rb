@@ -36,12 +36,12 @@ class AccessToken < ApplicationRecord
   end
 
   # The live token for a raw access token: not revoked, not expired, and its
-  # user not blocked. nil otherwise.
+  # user still let through Mcp.enabled_for? (app/models/mcp.rb). nil otherwise.
   def self.authenticate(raw)
     return if raw.blank?
 
     token = unrevoked.where("expires_at > ?", Time.current).find_by(token_digest: digest(raw))
-    token unless token.nil? || token.user.blocked?
+    token if token && Mcp.enabled_for?(token.user)
   end
 
   # The unrevoked row a raw refresh token belongs to, or nil.
@@ -54,7 +54,7 @@ class AccessToken < ApplicationRecord
   # expire, but they are bound to the client they were issued to and work
   # once; anything else raises InvalidGrant.
   def rotate!(client:)
-    raise InvalidGrant unless oauth_client == client && !user.blocked?
+    raise InvalidGrant unless oauth_client == client && Mcp.enabled_for?(user)
 
     transaction do
       raise InvalidGrant unless self.class.unrevoked.where(id: id).update_all(revoked_at: Time.current) == 1

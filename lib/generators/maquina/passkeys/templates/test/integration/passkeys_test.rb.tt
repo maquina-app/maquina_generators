@@ -5,7 +5,11 @@ require_relative "../test_helpers/session_test_helper"
 # WebAuthn::FakeClient as the browser and the authenticator.
 class PasskeysTest < ActionDispatch::IntegrationTest
   setup do
+<% if clave? -%>
     @user = User.create!(account: Account.create!(name: "Acme"), email_address: "passkey@example.com")
+<% else -%>
+    @user = User.create!(account: Account.create!(name: "Acme"), email_address: "passkey@example.com", password: SecureRandom.base58(24))
+<% end -%>
   end
 
   test "adds a passkey and signs in with it" do
@@ -62,6 +66,7 @@ class PasskeysTest < ActionDispatch::IntegrationTest
     assert response.parsed_body["credential_id"].present?
   end
 
+<% if clave? -%>
   test "a blocked user cannot sign in with a passkey" do
     sign_in_as @user
     register_passkey
@@ -73,6 +78,7 @@ class PasskeysTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+<% end -%>
   test "adding a passkey needs a recent sign-in" do
     sign_in_as @user
     Current.session.update_column(:created_at, 2.hours.ago)

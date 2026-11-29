@@ -1,7 +1,10 @@
 Description:
   Adds OAuth 2.1 sign-in for MCP clients (the MCP Inspector, Claude, ...) on
-  top of Clave's email-code login. Needs maquina:clave; run maquina:mcp
-  afterwards for the /mcp server the tokens unlock.
+  top of the app's own sign-in: Clave's email code (maquina:clave) or Rails'
+  password (maquina:registration), one of which it needs. Run maquina:mcp
+  afterwards for the /mcp server the tokens unlock. Tokens and codes go
+  through Mcp.enabled_for?(user) in app/models/mcp.rb, which the app owns
+  (with Clave it turns away a blocked user).
 
   Clients identify themselves with a Client ID Metadata Document: the
   client_id is an https URL, fetched by a guarded plain-Ruby fetcher that

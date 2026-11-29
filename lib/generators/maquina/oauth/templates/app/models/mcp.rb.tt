@@ -13,8 +13,20 @@ module Mcp
   #
   # With a FLAG, it reads credentials (features: { <flag>: true }) and then
   # the upcased ENV variable.
+<% if clave? -%>
+  #
+  # A blocked user is turned away everywhere, tokens and codes included.
+  def self.enabled_for?(user)
+    return false if user&.blocked?
+    return true if FLAG.nil?
+<% else -%>
+  #
+  # Tokens and codes are checked here too, so a check that turns a person away
+  # (a deactivated user, a suspended account) goes first:
+  #   return false unless user&.active?
   def self.enabled_for?(user)
     return true if FLAG.nil?
+<% end -%>
 
     ActiveModel::Type::Boolean.new.cast(Rails.application.credentials.dig(:features, FLAG) || ENV[FLAG.to_s.upcase]) == true
   end

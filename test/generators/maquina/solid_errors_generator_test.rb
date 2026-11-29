@@ -529,6 +529,62 @@ class Maquina::Generators::SolidErrorsGeneratorTest < Rails::Generators::TestCas
     assert_equal sibling_first, mcp_first
   end
 
+  test "tags reported errors with who and where through an error reporter middleware" do
+    output = run_generator %w[--prefix /admin]
+
+    assert_file "config/initializers/error_context.rb" do |content|
+      assert_match(/Rails\.error\.add_middleware/, content)
+      %w[request_id method path user_id account_id].each { |key| assert_match(/extra\[:#{key}\]/, content) }
+      assert_no_match(/email/, content.lines.grep_v(/^\s*#/).join)
+      assert RubyVM::InstructionSequence.compile(content)
+    end
+    assert_match(/error_context\.rb tags every reported error/, output)
+  end
+
+  test "keeps an existing error context initializer" do
+    mkdir_p("config/initializers")
+    File.write(File.join(destination_root, "config/initializers/error_context.rb"), "# custom\n")
+
+    run_generator %w[--prefix /admin]
+
+    assert_file "config/initializers/error_context.rb", "# custom\n"
+  end
+
+  test "list_failures filters by user, account and time, with their own host-app test" do
+    write_mcp_registry
+
+    run_generator %w[--prefix /admin --agent]
+
+    assert_file "app/models/mcp/tools/solid_errors.rb" do |content|
+      assert_match(/user_id: \{type: "integer"/, content)
+      assert_match(/account_id: \{type: "integer"/, content)
+      assert_match(/since: \{type: "string"/, content)
+      assert_match(/def self\.list_failures\(scope:, limit: 20, user_id: nil, account_id: nil, since: nil\)/, content)
+      assert_match(/raise Mcp::ToolError, "since must be an ISO 8601 time/, content)
+    end
+    assert_file "app/agents/errors_query.rb" do |content|
+      assert_match(/def unresolved\(limit: DEFAULT_LIMIT, user_id: nil, account_id: nil, since: nil\)/, content)
+      assert_match(/request: request_context\(latest\)/, content)
+      assert_no_match(/json_extract|->>/, content)
+    end
+    assert_file "app/agents/failure_triage.rb", /ErrorsQuery\.unresolved\(limit: limit, user_id: user_id, account_id: account_id, since: since\)/
+    assert_file "app/agents/list_failures_tool.rb", /user_id: nil, account_id: nil, since: nil, server_context: nil/
+    assert_file "test/models/mcp/tools/solid_errors_filters_test.rb" do |content|
+      assert_match(/test "user_id lists only the errors that user hit"/, content)
+      assert RubyVM::InstructionSequence.compile(content)
+    end
+  end
+
+  test "gives no filters test to a tool file that predates the filters" do
+    write_mcp_registry
+    mkdir_p("app/models/mcp/tools")
+    File.write(File.join(destination_root, "app/models/mcp/tools/solid_errors.rb"), "# custom tools\n")
+
+    run_generator %w[--prefix /admin]
+
+    assert_no_file "test/models/mcp/tools/solid_errors_filters_test.rb"
+  end
+
   private
 
   def write_host_app

@@ -2,6 +2,41 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.11.0] - Unreleased
+
+### Added
+
+- Request error context. `maquina:solid_errors` writes `config/initializers/error_context.rb`, a Rails error reporter middleware that tags every error Solid Errors records with its `request_id`, `method`, `path`, `user_id` and `account_id` (ids only, never an email).
+  - It reads `Current` when the error is reported, so it sees a `Current.account` set late by a tenant scope. It also covers jobs and controllers that do not inherit `ApplicationController`.
+  - Context passed to `Rails.error.report` or `set_context` wins.
+- `list_failures` (the MCP tool and the stdio `bin/failures-mcp` one) takes `user_id`, `account_id` and `since`, and each failure carries its `request` context.
+  - The JSON context is matched in Ruby over at most 5,000 recent occurrences (seven days by default with a user or account), so there is no engine-specific SQL.
+  - Its tests go in their own host-app file, `test/models/mcp/tools/solid_errors_filters_test.rb`.
+- `maquina:error_context` generator: brings an app installed before 0.11 up to date without rerunning `maquina:solid_errors`, which overwrites customized views, the layout and the initializer.
+  - It adds the initializer.
+  - It replaces `errors_query.rb`, `failure_triage.rb`, `list_failures_tool.rb` and `mcp/tools/solid_errors.rb` only when they are byte for byte what 0.10.0 wrote (either `--mcp-write` variant). An edited file is kept and named.
+- `maquina:oauth`, `maquina:mcp`, `maquina:passkeys` and the backstage sign-in run on the Rails authentication generator's sign-in (`maquina:registration`) as well as on Clave. `maquina:app` takes `--passkeys` and `--mcp` with `--auth registration`.
+  - With Rails' sign-in, the backstage and the admin-only MCP tools open to admins of an account whose `allow_backstage` is on.
+  - The generators add `allow_backstage` as a column (boolean, off by default), and a `User#backstage_access?` that an app already defines is kept.
+  - Signing up makes you the admin of your own account, so the flag, set from the console, is what keeps them closed.
+  - Fixtures carry a `password_digest`, and a `role` only when the `User` has the role enum.
+  - The generated tests drop what has no counterpart, such as blocking and the backstage email list.
+
+### Changed
+
+- OAuth tokens and authorization codes check `Mcp.enabled_for?(user)` instead of `user.blocked?`.
+  - On Clave, `enabled_for?` turns a blocked user away first, so behavior is the same.
+  - The gate lives in `app/models/mcp.rb`, which is written once and owned by the app, so rerunning `maquina:oauth` no longer brings back a check the app replaced.
+  - A token whose user is behind an off feature flag no longer authenticates.
+- The passkey sign-in reads its own `flash.passkeys.signed_in` and `flash.passkeys.rate_limited` instead of Clave's `flash.sessions.create.success` and `flash.general.rate_limited`.
+- The passkeys generator puts `webauthn_id` before the end of a `User` with no `private` section.
+
+### Fixed
+
+- `maquina:registration` gives the user fixtures Rails' authentication generator writes (`one`, `two`) the `one` account, which it adds to `accounts.yml`. `users.account_id` is NOT NULL, so every test that loaded fixtures failed on a new app.
+- `maquina:registration`'s sign-in and sign-up pages show the flash. Rails' `SessionsController` and `PasswordsController` report there, so a wrong password, a sent reset and a reset password showed nothing, and three of Rails' own `PasswordsControllerTest` tests failed.
+- Rerunning a dashboard generator (`solid_errors`, `mission_control_jobs`, `security`) on the sign-in no longer asks to overwrite the initializer or controller the backstage sign-in converted. With stdin open, the run used to wait there forever.
+
 ## [0.10.0] - 2026-11-08
 
 ### Added

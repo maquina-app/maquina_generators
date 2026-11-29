@@ -2,7 +2,7 @@ class Session::PasskeysController < ApplicationController
   include PasskeyChallenge
 
   allow_unauthenticated_access
-  rate_limit to: 10, within: 3.minutes, only: :create, with: -> { render json: {error: t("flash.general.rate_limited")}, status: :too_many_requests }
+  rate_limit to: 10, within: 3.minutes, only: :create, with: -> { render json: {error: t("flash.passkeys.rate_limited")}, status: :too_many_requests }
 
   # POST /session/passkey
   def create
@@ -22,7 +22,11 @@ class Session::PasskeysController < ApplicationController
     end
 
     user = passkey.user
+<% if clave? -%>
     if user.blocked? || credential.user_handle != user.webauthn_id
+<% else -%>
+    if credential.user_handle != user.webauthn_id
+<% end -%>
       Rails.logger.info "[AUTH] Passkey sign-in refused for #{user.email_address} from #{request.remote_ip}"
       return render_failure(t("flash.passkeys.failed"))
     end
@@ -35,7 +39,7 @@ class Session::PasskeysController < ApplicationController
 
     Rails.logger.info "[AUTH] Successful passkey login for #{user.email_address} from #{request.remote_ip}"
     start_new_session_for(user)
-    flash[:notice] = t("flash.sessions.create.success")
+    flash[:notice] = t("flash.passkeys.signed_in")
     render json: {redirect_url: after_authentication_url}
   rescue WebAuthn::SignCountVerificationError
     # A valid signature with a counter that went backwards: possibly a cloned

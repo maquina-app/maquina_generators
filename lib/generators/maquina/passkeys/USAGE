@@ -1,6 +1,8 @@
 Description:
-  Adds passkey (WebAuthn) sign-in on top of Clave's email-code login. Needs
-  maquina:clave; the email code stays as the way in without a passkey.
+  Adds passkey (WebAuthn) sign-in beside the app's own sign-in: Clave's
+  email code (maquina:clave) or Rails' password (maquina:registration), one
+  of which it needs. The email code or the password stays as the way in
+  without a passkey.
 
   Adds the webauthn gem, which only verifies the ceremonies; the flow is
   generated into the app. Installs the Passkey model and a webauthn_id on

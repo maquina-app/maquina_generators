@@ -62,9 +62,9 @@ All generated code lives in your app -- edit it directly:
 - **Email sender:** Edit `app/mailers/verification_mailer.rb`
 - **Translations:** Edit `config/locales/clave.*.yml`
 
-### Passkeys -- Passkey Sign-In for Clave
+### Passkeys -- Passkey Sign-In
 
-**Passkeys** adds WebAuthn passkeys as a second way to sign in, on top of Clave. People add passkeys from a `/passkeys` page and sign in with Face ID, a fingerprint or a device PIN, either with a button or straight from the email field's autofill. The email code stays as the way in without a passkey, so removing every passkey never locks anyone out.
+**Passkeys** adds WebAuthn passkeys as a second way to sign in, beside Clave's email code or Rails' password (`maquina:registration`). People add passkeys from a `/passkeys` page and sign in with Face ID, a fingerprint or a device PIN, either with a button or straight from the email field's autofill. The email code or the password stays as the way in without a passkey, so removing every passkey never locks anyone out.
 
 The [`webauthn`](https://github.com/cedarcode/webauthn-ruby) gem handles only the cryptography (attestation and assertion parsing, signature, origin, challenge and user-verification checks). The flow itself, including controllers, model, views and JavaScript, is generated into your app. There is no JavaScript dependency: the Stimulus controllers use the browser's own `PublicKeyCredential.parseCreationOptionsFromJSON` / `parseRequestOptionsFromJSON` / `toJSON()`. The names (`passkeys` table, `credential_id`, `Session::PasskeysController`) follow the passkeys work proposed for Rails itself (rails/rails#57100).
 
@@ -84,7 +84,7 @@ The [`webauthn`](https://github.com/cedarcode/webauthn-ruby) gem handles only th
 #### Usage
 
 ```bash
-rails g maquina:clave      # first
+rails g maquina:clave      # first (or maquina:registration)
 rails g maquina:passkeys
 rails db:migrate
 ```
@@ -117,7 +117,7 @@ WEBAUTHN_ORIGINS=https://example.com,https://app.example.com
 
 ### OAuth -- OAuth 2.1 Sign-In for AI Clients
 
-**OAuth** lets AI clients (the MCP Inspector, Claude, any MCP client) sign people in to your app on top of Clave. It is the authorization server behind `maquina:mcp`. Clients identify themselves with a Client ID Metadata Document (CIMD): the `client_id` is an `https` URL whose JSON names the client and its redirect URIs, so there is no dynamic registration and no client secret. Every flow is PKCE (`S256` only), and people sign in with the email code they already use.
+**OAuth** lets AI clients (the MCP Inspector, Claude, any MCP client) sign people in to your app on top of its own sign-in, Clave's or Rails' (`maquina:registration`). It is the authorization server behind `maquina:mcp`. Clients identify themselves with a Client ID Metadata Document (CIMD): the `client_id` is an `https` URL whose JSON names the client and its redirect URIs, so there is no dynamic registration and no client secret. Every flow is PKCE (`S256` only), and people sign in the way they already do. Tokens and codes go through `Mcp.enabled_for?(user)` in `app/models/mcp.rb`, the gate the app owns; with Clave it turns away a blocked user, and with Rails' sign-in it is where a deactivation check goes.
 
 No OAuth gem is added: the endpoints, models and fetcher are generated into your app.
 
@@ -138,7 +138,7 @@ No OAuth gem is added: the endpoints, models and fetcher are generated into your
 #### Usage
 
 ```bash
-rails g maquina:clave      # first
+rails g maquina:clave      # first (or maquina:registration)
 rails g maquina:oauth
 rails db:migrate
 ```
@@ -206,7 +206,7 @@ Choose the Streamable HTTP transport, enter `http://localhost:3000/mcp` and conn
 
 #### Operational tools from other generators
 
-When `app/models/mcp/tools.rb` exists, these generators also write an MCP tool module. Every one is `ADMIN_ONLY`: they read data across every account, so only people on the backstage list (`User#backstage_access?`, see [Backstage access](#backstage-access----clave-sign-in-or-basic-auth)) see or call them. An account's `admin` role is not enough, since registration makes everyone who signs up the admin of their own account. Anyone else's token gets "unknown tool". Lists are capped at 50 rows and times are ISO 8601 UTC.
+When `app/models/mcp/tools.rb` exists, these generators also write an MCP tool module. Every one is `ADMIN_ONLY`: they read data across every account, so only people on the backstage list (`User#backstage_access?`, see [Backstage access](#backstage-access----app-sign-in-or-basic-auth)) see or call them. An account's `admin` role is not enough, since registration makes everyone who signs up the admin of their own account. Anyone else's token gets "unknown tool". Lists are capped at 50 rows and times are ISO 8601 UTC.
 
 The tools are read-only unless the generator runs with `--mcp-write`, which adds write tools that need a token with the `write` scope and log each call with the user's id.
 
@@ -297,14 +297,14 @@ All generated code lives in your app -- edit it directly:
 
 ---
 
-### Backstage Access -- Clave Sign-In or Basic Auth
+### Backstage Access -- App Sign-In or Basic Auth
 
 Solid Errors, Mission Control Jobs and Security share one `BackstageController` and one way in.
 
-**With Clave installed** (`app/models/email_verification.rb` is there), each of them puts the backstage behind the app's own sign-in:
+**With the app's own sign-in installed**, Clave's email code (`app/models/email_verification.rb` is there) or Rails' password (`maquina:registration`: `has_secure_password` and a `Session` model), each of them puts the backstage behind it:
 
 - `BackstageController` includes `Authentication` and raises `ActiveRecord::RecordNotFound` unless `Current.user.backstage_access?`. Signed out, a page redirects to the sign-in (303 for PATCH/PUT/DELETE, so the engines' Resolve and Discard buttons are not re-sent); signed in but not listed, it is a 404, so the pages never confirm they exist.
-- `User.backstage_emails` and `User#backstage_access?` are added to `app/models/user.rb`. Access is an unblocked user whose email is on the list in credentials:
+- With Clave, `User.backstage_emails` and `User#backstage_access?` are added to `app/models/user.rb`. Access is an unblocked user whose email is on the list in credentials:
 
   ```yaml
   backstage:
@@ -312,12 +312,20 @@ Solid Errors, Mission Control Jobs and Security share one `BackstageController` 
       - you@example.com
   ```
 
-  An empty list is nobody. The same predicate gates the admin-only MCP tools.
+  An empty list is nobody.
+- With Rails' sign-in, a migration adds `accounts.allow_backstage` (boolean, off by default) and `User#backstage_access?` is `account.allow_backstage? && admin?`. Signing up makes you the admin of your own account, so the flag, which only the console sets, is what keeps the backstage closed:
+
+  ```ruby
+  Account.find_by!(name: "...").update!(allow_backstage: true)
+  ```
+
+  An app's own `backstage_access?` is kept as it is, and a `User` without `admin?` (no role enum) is left for you to fill in.
+- Either way, the same predicate gates the admin-only MCP tools.
 - The Basic Auth comes out of the overview, the Security page and both engines' initializers (Mission Control gets `http_basic_auth_enabled = false`). Do not set `backstage.username` or `password`: Solid Errors turns its Basic Auth back on when a password is set.
-- `test/integration/backstage_access_test.rb` checks signed out, not listed, blocked, an empty list and a listed user, with `backstage_operator` and `backstage_member` fixtures.
+- `test/integration/backstage_access_test.rb` checks signed out, not listed, blocked, an empty list and a listed user (with Rails' sign-in: signed out, not an admin, the flag off and an admin with it on), with `backstage_operator` and `backstage_member` fixtures.
 - A generator run later keeps the backstage on the sign-in. A file you changed by hand keeps its Basic Auth, and the post-install message names it.
 
-**Without Clave** (no auth, or `maquina:registration`), the backstage uses HTTP Basic Auth with `backstage.username` / `password` from credentials, or each generator's ENV variables, and answers 503 until they are set.
+**Without a sign-in**, the backstage uses HTTP Basic Auth with `backstage.username` / `password` from credentials, or each generator's ENV variables, and answers 503 until they are set.
 
 ---
 
@@ -328,7 +336,8 @@ Solid Errors, Mission Control Jobs and Security share one `BackstageController` 
 #### What it generates
 
 - **BackstageController:** Inherits from `ActionController::Base` (bypasses app's ApplicationController concerns)
-- **Initializer:** Database connection config, and Basic Auth from credentials or ENV when the app has no Clave (see [Backstage access](#backstage-access----clave-sign-in-or-basic-auth))
+- **Error context:** `config/initializers/error_context.rb`, a Rails error reporter middleware that tags every reported error with its request id, method, path and the signed-in user's and account's ids (ids only). It reads `Current` when the error is reported, so it sees an account a tenant scope sets late, and covers jobs and controllers outside `ApplicationController`. An app installed before 0.11 gets it from `rails g maquina:error_context`, which changes nothing `maquina:solid_errors` would overwrite and replaces the query and tool files only where they are unedited
+- **Initializer:** Database connection config, and Basic Auth from credentials or ENV when the app has no sign-in (see [Backstage access](#backstage-access----app-sign-in-or-basic-auth))
 - **Route:** Mounts `SolidErrors::Engine` at `<prefix>/errors`
 - **Mailer templates:** Self-contained `error_occurred` HTML and text templates, so `send_emails` works without the dashboard's helpers
 - **Admin navigation:** Shared navigation bar with Overview, Errors, Jobs and Security tabs
@@ -358,14 +367,14 @@ rails g maquina:solid_errors --prefix /backstage \
 
 #### Authentication
 
-With Clave, the app's sign-in and the backstage list; see [Backstage access](#backstage-access----clave-sign-in-or-basic-auth). Without it, Basic Auth credentials are resolved in order:
+With the app's sign-in, the backstage gate; see [Backstage access](#backstage-access----app-sign-in-or-basic-auth). Without it, Basic Auth credentials are resolved in order:
 
 1. `Rails.application.credentials.backstage.username` / `.password`
 2. `ENV["SOLID_ERRORS_USER"]` / `ENV["SOLID_ERRORS_PASSWORD"]` (configurable)
 
 #### MCP
 
-With `maquina:mcp` installed, it also writes admin-only MCP tools (`list_failures`, `get_failure`, `top_exceptions`) to `app/models/mcp/tools/solid_errors.rb`. `--mcp-write` adds `resolve_failure`, which needs the `write` scope. See [Operational tools from other generators](#operational-tools-from-other-generators). The old `--mcp-http` endpoint is gone; `--agent` still generates `bin/failures` and the stdio `bin/failures-mcp`.
+With `maquina:mcp` installed, it also writes admin-only MCP tools (`list_failures`, `get_failure`, `top_exceptions`) to `app/models/mcp/tools/solid_errors.rb`. `list_failures` takes `user_id`, `account_id` and `since` (ISO 8601; seven days back by default with a user or account), so you can see the errors one person hit. `--mcp-write` adds `resolve_failure`, which needs the `write` scope. See [Operational tools from other generators](#operational-tools-from-other-generators). The old `--mcp-http` endpoint is gone; `--agent` still generates `bin/failures` and the stdio `bin/failures-mcp`.
 
 ---
 
@@ -404,7 +413,7 @@ rails g maquina:mission_control_jobs --prefix /backstage \
 
 #### Authentication
 
-With Clave, the app's sign-in and the backstage list; see [Backstage access](#backstage-access----clave-sign-in-or-basic-auth). Without it, Basic Auth credentials are resolved in order:
+With the app's sign-in, the backstage gate; see [Backstage access](#backstage-access----app-sign-in-or-basic-auth). Without it, Basic Auth credentials are resolved in order:
 
 1. `Rails.application.credentials.backstage.username` / `.password`
 2. `ENV["MISSION_CONTROL_JOBS_USER"]` / `ENV["MISSION_CONTROL_JOBS_PASSWORD"]` (configurable)
@@ -525,7 +534,7 @@ rails g maquina:security --prefix /backstage \
 
 #### Authentication
 
-With Clave, the app's sign-in and the backstage list; see [Backstage access](#backstage-access----clave-sign-in-or-basic-auth). Without it, HTTP Basic Auth, with credentials resolved in order:
+With the app's sign-in, the backstage gate; see [Backstage access](#backstage-access----app-sign-in-or-basic-auth). Without it, HTTP Basic Auth, with credentials resolved in order:
 
 1. `Rails.application.credentials.backstage.username` / `.password`
 2. `ENV["SECURITY_USER"]` / `ENV["SECURITY_PASSWORD"]` (configurable)

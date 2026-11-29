@@ -1,12 +1,14 @@
 require "rails/generators"
 require_relative "../backstage_signin/backstage_signin"
 require_relative "../mcp/mcp_sibling_tools"
+require_relative "error_context_files"
 
 module Maquina
   module Generators
     class SolidErrorsGenerator < Rails::Generators::Base
       include McpSiblingTools
       include BackstageSignin
+      include ErrorContextFiles
 
       source_root File.expand_path("templates", __dir__)
 
@@ -41,6 +43,8 @@ module Maquina
 
       # 3. Initializer
       def create_initializer
+        return if backstage_signin_converted?(SOLID_ERRORS_INITIALIZER, "config.solid_errors.password =")
+
         template "config/initializers/solid_errors.rb.tt",
           "config/initializers/solid_errors.rb"
       end
@@ -76,6 +80,13 @@ module Maquina
             block.call
           end
         RUBY
+      end
+
+      # 4b. Tag request errors with who and where (request id, method, path,
+      #     user and account ids), from an error reporter middleware
+      #     (ErrorContextFiles). Kept as it is when present.
+      def create_error_context
+        install_error_context_initializer
       end
 
       # 5. Add gem to Gemfile
@@ -205,6 +216,7 @@ module Maquina
         say "  job class, arguments, and id so background-job failures show up in the"
         say "  Solid Errors dashboard with replayable context (Solid Queue >= 1.0.2)."
         say ""
+        say_error_context_installed
 
         show_agent_post_install if agent?
         show_mcp_tools_post_install if @mcp_tools_installed

@@ -1,16 +1,19 @@
 require "rails/generators"
 require "rails/generators/migration"
+require_relative "../auth_flavor"
 
 module Maquina
   module Generators
     class PasskeysGenerator < Rails::Generators::Base
       include Rails::Generators::Migration
+      include AuthFlavor
 
       source_root File.expand_path("templates", __dir__)
 
       GEM_LINE = %(gem "webauthn", "~> 3.4")
       USER_SESSIONS = /^  has_many :sessions, dependent: :destroy\n/
       USER_PRIVATE = /^  private\n/
+      CLASS_END = /^end\s*\z/
       SIGN_IN_FORM_END = /^      <% end %>\n/
       EMAIL_AUTOCOMPLETE = %(autocomplete: "email")
       TEST_HELP = /^require "rails\/test_help"\n/
@@ -28,13 +31,11 @@ module Maquina
         (existing && existing >= current) ? existing.succ : current
       end
 
-      # 1. Passkeys sign people in through clave's sessions; the email code
-      #    stays as the way to get in without one.
-      def require_clave
-        return if %w[app/models/email_verification.rb app/controllers/concerns/authentication.rb]
-          .all? { |path| File.exist?(File.join(destination_root, path)) }
-
-        raise Thor::Error, "maquina:passkeys adds passkeys to Clave's email-code sign-in. Run `rails g maquina:clave` first."
+      # 1. Passkeys sign people in through the app's own sessions (Clave's or
+      #    Rails'); the email code or the password stays as the way to get in
+      #    without one.
+      def require_authentication
+        require_authentication!("passkeys")
       end
 
       # 2. The webauthn gem verifies the ceremonies; the flow stays in the app.
@@ -70,6 +71,10 @@ module Maquina
         if content.match?(USER_SESSIONS) && content.scan(USER_PRIVATE).one?
           inject_into_file path, user_association, after: USER_SESSIONS
           inject_into_file path, user_webauthn_id, before: USER_PRIVATE
+        elsif content.match?(USER_SESSIONS) && !content.match?(USER_PRIVATE) && content.match?(CLASS_END)
+          # Rails' User has no private section: the method goes last.
+          inject_into_file path, user_association, after: USER_SESSIONS
+          inject_into_file path, "\n#{user_webauthn_id.chomp}", before: CLASS_END
         else
           @user_pending = true
         end
@@ -80,7 +85,7 @@ module Maquina
         copy_file "app/controllers/concerns/passkey_challenge.rb", "app/controllers/concerns/passkey_challenge.rb"
         copy_file "app/controllers/concerns/passkey_reauthentication.rb", "app/controllers/concerns/passkey_reauthentication.rb"
         copy_file "app/controllers/session/passkey_challenges_controller.rb", "app/controllers/session/passkey_challenges_controller.rb"
-        copy_file "app/controllers/session/passkeys_controller.rb", "app/controllers/session/passkeys_controller.rb"
+        template "app/controllers/session/passkeys_controller.rb.tt", "app/controllers/session/passkeys_controller.rb"
         copy_file "app/controllers/passkey_challenges_controller.rb", "app/controllers/passkey_challenges_controller.rb"
         copy_file "app/controllers/passkeys_controller.rb", "app/controllers/passkeys_controller.rb"
       end
@@ -122,14 +127,14 @@ module Maquina
 
       # 9. Locale files
       def create_locale_files
-        copy_file "config/locales/passkeys.en.yml", "config/locales/passkeys.en.yml"
-        copy_file "config/locales/passkeys.es.yml", "config/locales/passkeys.es.yml"
+        template "config/locales/passkeys.en.yml.tt", "config/locales/passkeys.en.yml"
+        template "config/locales/passkeys.es.yml.tt", "config/locales/passkeys.es.yml"
       end
 
       # 10. Test helper and the flow's integration test
       def create_test_helper
         copy_file "test/test_helpers/webauthn_test_helper.rb", "test/test_helpers/webauthn_test_helper.rb"
-        copy_file "test/integration/passkeys_test.rb", "test/integration/passkeys_test.rb"
+        template "test/integration/passkeys_test.rb.tt", "test/integration/passkeys_test.rb"
 
         path = File.join(destination_root, "test/test_helper.rb")
         return unless File.exist?(path)
