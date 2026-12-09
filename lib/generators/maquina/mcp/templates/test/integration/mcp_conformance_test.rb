@@ -93,13 +93,66 @@ class McpConformanceTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "initialize is a 404 that names the supported revision" do
-    legacy = {protocolVersion: "2025-11-25", capabilities: {}, clientInfo: {name: "legacy", version: "1"}}
-    post mcp_path, params: {jsonrpc: "2.0", id: 1, method: "initialize", params: legacy}.to_json,
-      headers: {"Content-Type" => "application/json"}
+  # Legacy handshake (2025-11-25 / 2025-06-18) — Claude Desktop and claude.ai
+  # connectors open with initialize; a 404 there stops them before sign-in.
 
-    assert_response :not_found
-    assert_includes response.parsed_body.dig("error", "message"), "2026-07-28"
+  test "an unsigned initialize is a 401 challenge, so the client starts sign-in" do
+    legacy_post("initialize", params: legacy_initialize_params)
+
+    assert_response :unauthorized
+    assert_includes response.headers["WWW-Authenticate"], "oauth-protected-resource/mcp"
+  end
+
+  test "initialize with a token echoes a legacy version and names the server" do
+    legacy_post("initialize", params: legacy_initialize_params("2025-06-18"), token: @token, version: nil)
+
+    assert_response :success
+    result = response.parsed_body["result"]
+    assert_equal "2025-06-18", result["protocolVersion"]
+    assert result["capabilities"].key?("tools")
+    assert_equal Mcp::SERVER_VERSION, result.dig("serverInfo", "version")
+    assert_nil result["resultType"], "a legacy result is plain"
+  end
+
+  test "initialize asking for an unknown version is offered the newest legacy one" do
+    legacy_post("initialize", params: legacy_initialize_params("2024-11-05"), token: @token, version: nil)
+
+    assert_equal McpController::LEGACY_VERSIONS.first, response.parsed_body.dig("result", "protocolVersion")
+  end
+
+  test "the initialized notification is accepted" do
+    post mcp_path, params: {jsonrpc: "2.0", method: "notifications/initialized"}.to_json,
+      headers: {"Content-Type" => "application/json", "MCP-Protocol-Version" => "2025-11-25"}
+
+    assert_response :accepted
+  end
+
+  test "a legacy client lists and calls tools with only the version header" do
+    legacy_post("tools/list", token: @token)
+
+    assert_response :success
+    names = response.parsed_body.dig("result", "tools").map { |tool| tool["name"] }
+    assert_equal Mcp::ToolDefinitions.for(@user).map { |definition| definition[:name] }, names
+
+    legacy_post("tools/call", params: {name: "whoami", arguments: {}}, token: @token)
+
+    assert_response :success
+    assert_equal false, response.parsed_body.dig("result", "isError")
+  end
+
+  test "legacy tools still need a token, and ping does not" do
+    legacy_post("tools/list")
+    assert_response :unauthorized
+
+    legacy_post("ping")
+    assert_response :success
+    assert_equal({}, response.parsed_body["result"])
+  end
+
+  test "a legacy client gets method not found for what this server lacks" do
+    legacy_post("resources/list", token: @token)
+
+    assert_rpc_error(-32601, :not_found)
   end
 
   test "an unknown method is method not found" do
@@ -215,6 +268,19 @@ class McpConformanceTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def legacy_initialize_params(version = "2025-11-25")
+    {protocolVersion: version, capabilities: {}, clientInfo: {name: "claude-desktop", version: "1"}}
+  end
+
+  # A pre-2026 request: no params._meta, no Mcp-Method or Mcp-Name, only the
+  # MCP-Protocol-Version header (which initialize itself does not send).
+  def legacy_post(method, params: {}, token: nil, version: "2025-11-25")
+    headers = {"Content-Type" => "application/json", "Accept" => "application/json, text/event-stream",
+               "MCP-Protocol-Version" => version, "Authorization" => ("Bearer #{token}" if token)}.compact
+
+    post mcp_path, params: {jsonrpc: "2.0", id: 1, method: method, params: params}.to_json, headers: headers
+  end
 
   def assert_rpc_error(code, status)
     assert_response status
