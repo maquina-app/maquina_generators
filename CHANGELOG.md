@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.13.2] - 2026-12-09
+
 ### Fixed
 
 - `maquina:mcp` now accepts the legacy MCP `initialize` handshake (`2025-11-25` / `2025-06-18`). Claude Desktop and claude.ai connectors still open with it, and the 404 the server gave it showed as "Couldn't find an MCP server at this URL", before sign-in.
