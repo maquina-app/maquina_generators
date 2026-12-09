@@ -7,8 +7,12 @@ Description:
   params._meta and mirrors it, the method and the tool name in the
   MCP-Protocol-Version, Mcp-Method and Mcp-Name headers. server/discover
   answers without a token; tools/list and tools/call need a bearer token
-  issued for this server's /mcp. initialize gets a 404 naming 2026-07-28,
-  GET and DELETE get a 405. Tools that change data need the write scope
+  issued for this server's /mcp. GET and DELETE get a 405.
+
+  Legacy 2025-11-25 and 2025-06-18 clients (Claude Desktop, claude.ai
+  connectors) are spoken too: they open with initialize, which needs a token,
+  so an unsigned one gets the 401 challenge that starts sign-in. Then ping,
+  tools/list and tools/call, with plain results and no session id. Tools that change data need the write scope
   (403 insufficient_scope otherwise). Calls are rate limited per token.
 
   Installs McpController, the McpAuthenticatable concern, a CORS middleware

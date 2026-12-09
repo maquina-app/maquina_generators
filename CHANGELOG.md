@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- `maquina:mcp` now accepts the legacy MCP `initialize` handshake (`2025-11-25` / `2025-06-18`). Claude Desktop and claude.ai connectors still open with it, and the 404 the server gave it showed as "Couldn't find an MCP server at this URL", before sign-in.
+  - A request is legacy when it is `initialize`, or names a legacy `MCP-Protocol-Version` header without a `params._meta` version (`McpController::LEGACY_VERSIONS`).
+  - `initialize` needs a token, so an unsigned client gets the 401 challenge that starts OAuth. `ping`, `tools/list` and `tools/call` use the same tools and scopes with plain results; no session id is issued. `2026-07-28` requests are unchanged.
+  - The conformance test covers the legacy handshake.
+  - An app generated before this keeps its customized controller, so rerunning the generator would overwrite it: port `LEGACY_VERSIONS`, `legacy_request?`, `handle_legacy_rpc`, `legacy_initialize` and `render_result`'s `@legacy` branch by hand (Fragua #547, Orvo #199).
+
 ## [0.13.1] - 2026-11-29
 
 ### Fixed

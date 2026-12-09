@@ -68,7 +68,10 @@ class Maquina::Generators::McpGeneratorTest < Rails::Generators::TestCase
       assert_match(/class McpController < ActionController::API\n  include McpAuthenticatable/, content)
       assert_match(/rate_limit to: 120, within: 1\.minute, only: :create, by: -> \{ mcp_rate_limit_key \}/, content)
       assert_match(/render_rpc_error\(:rate_limited/, content)
-      assert_match(/return refuse_initialize if method == "initialize"/, content)
+      assert_match(/LEGACY_VERSIONS = %w\[2025-11-25 2025-06-18\]\.freeze/, content)
+      assert_match(/return handle_legacy_rpc\(method, params\) if legacy_request\?\(method, params\)/, content)
+      assert_match(/when "initialize" then with_token \{ render_result\(legacy_initialize\(params\)\) \}/, content)
+      assert_no_match(/refuse_initialize/, content)
       assert_match(/resultType: "complete"/, content)
       assert_match(/cacheScope: "private"/, content)
       assert_match(/TOOLS_TTL_MS = 300_000/, content)
@@ -254,7 +257,13 @@ class Maquina::Generators::McpGeneratorTest < Rails::Generators::TestCase
         "an unsupported protocol version lists the supported ones",
         "server/discover answers without a token",
         "tools/list and tools/call need a token",
-        "initialize is a 404 that names the supported revision",
+        "an unsigned initialize is a 401 challenge, so the client starts sign-in",
+        "initialize with a token echoes a legacy version and names the server",
+        "initialize asking for an unknown version is offered the newest legacy one",
+        "the initialized notification is accepted",
+        "a legacy client lists and calls tools with only the version header",
+        "legacy tools still need a token, and ping does not",
+        "a legacy client gets method not found for what this server lacks",
         "an unknown method is method not found",
         "GET and DELETE are not allowed",
         "every result is complete",

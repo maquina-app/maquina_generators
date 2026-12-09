@@ -161,12 +161,13 @@ Without `--flag`, `Mcp.enabled_for?` returns `true` for everyone. With `--flag b
 
 ### MCP -- Model Context Protocol Server
 
-**MCP** gives your app a standalone [MCP](https://modelcontextprotocol.io) server at `POST /mcp`, signed in through `maquina:oauth`. It speaks protocol `2026-07-28` over plain HTTP: no SSE, no sessions, no `mcp` gem. It ships a `whoami` tool that proves the wiring works, and `maquina:mcp_tool` adds more.
+**MCP** gives your app a standalone [MCP](https://modelcontextprotocol.io) server at `POST /mcp`, signed in through `maquina:oauth`. It speaks protocol `2026-07-28` over plain HTTP: no SSE, no sessions, no `mcp` gem. It also accepts the legacy `2025-11-25` / `2025-06-18` `initialize` handshake that Claude Desktop and claude.ai connectors still open with. It ships a `whoami` tool that proves the wiring works, and `maquina:mcp_tool` adds more.
 
 #### What it generates
 
 - **Controller:** `McpController` (`ActionController::API`) with `McpAuthenticatable`, which reads the `Authorization: Bearer` token and checks that it was issued for `<base>/mcp`. A missing or bad token gets 401 with `WWW-Authenticate` pointing at the protected-resource metadata. `GET` and `DELETE /mcp` return 405
 - **Protocol:** `server/discover` (no token needed), `tools/list` and `tools/call`. The `Mcp-Method` and `Mcp-Name` headers must match the body, `params._meta` must carry protocol `2026-07-28`, and the JSON-RPC error codes live in one table in `McpController`. A write tool called with a `read` token gets 403 `insufficient_scope`
+- **Legacy clients:** a request is legacy when it is `initialize`, or names a legacy `MCP-Protocol-Version` header and carries no `params._meta` version (`McpController::LEGACY_VERSIONS`). `initialize` needs a token, so an unsigned client gets the 401 challenge that starts OAuth, then the version it asked for (or the newest legacy one). `ping`, `tools/list` and `tools/call` work with the same tools and scopes and return plain results (no `resultType`, `ttlMs` or `_meta`). Still stateless: no `Mcp-Session-Id`. Without this, Desktop answers the old 404 with "Couldn't find an MCP server at this URL" and never reaches sign-in
 - **Rate limit:** 120 requests per minute per token (per IP without one)
 - **CORS:** `config/initializers/mcp_cors.rb`, a small Rack middleware for `/mcp`, `/oauth/token`, `/oauth/revoke` and `/.well-known/oauth-*` (never `/oauth/authorize`); no `rack-cors`
 - **Registry:** `app/models/mcp/` -- `Mcp::Tools` (dispatch), `Mcp::ToolDefinitions` (what a user sees), `Mcp::ToolError` and `Mcp::UserScope` (the token's user and the records it may reach). Every file in `app/models/mcp/tools/` is a module with `DEFINITIONS`, `WRITE_TOOLS`, `ADMIN_ONLY` and one method per tool. Arguments are checked against the tool's JSON Schema (required keys, types, enums) before dispatch
