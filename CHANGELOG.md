@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- `maquina:passkeys` answered a malformed credential with a 500, both when signing in (no session needed) and when adding a passkey. The `webauthn` gem raises `NoMethodError`, `JSON::ParserError` and others on a credential it can't parse, and the controllers rescued only `WebAuthn::Error`.
+  - `PasskeyChallenge#reading_passkey_credential` wraps the calls to the gem and turns those errors into `WebAuthn::Error`, so they get the usual 422. A `credential` that is not an object gets a 400.
+  - The generated integration test covers both.
+  - An app generated before this keeps its controllers, so rerunning the generator would overwrite them: port `passkey_credential_params`, `reading_passkey_credential` and its uses in both `PasskeysController`s by hand.
+
 ## [0.13.2] - 2026-12-09
 
 ### Fixed

@@ -9,7 +9,8 @@ class Session::PasskeysController < ApplicationController
     challenge = take_passkey_challenge(:authentication)
     return render_failure(t("flash.passkeys.challenge_expired")) unless challenge
 
-    credential = WebAuthn::Credential.from_get(passkey_credential_params)
+    submitted = passkey_credential_params
+    credential = reading_passkey_credential { WebAuthn::Credential.from_get(submitted) }
     passkey = Passkey.includes(:user).find_by(credential_id: credential.id)
 
     # Deleted here but still saved on the device: the browser can be told to
@@ -34,7 +35,9 @@ class Session::PasskeysController < ApplicationController
     # Checks the challenge, the origin, the signature with the stored public
     # key, user verification (Face ID, fingerprint, device PIN) and that the
     # signature counter moved forward.
-    credential.verify(challenge, public_key: passkey.public_key, sign_count: passkey.sign_count, user_verification: true)
+    reading_passkey_credential do
+      credential.verify(challenge, public_key: passkey.public_key, sign_count: passkey.sign_count, user_verification: true)
+    end
     passkey.record_use!(credential.sign_count)
 
     Rails.logger.info "[AUTH] Successful passkey login for #{user.email_address} from #{request.remote_ip}"

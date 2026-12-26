@@ -113,6 +113,23 @@ class Maquina::Generators::PasskeysGeneratorTest < Rails::Generators::TestCase
     assert_file "app/controllers/concerns/passkey_challenge.rb", /stored = session\.delete\(passkey_challenge_key\(purpose\)\)/
   end
 
+  # The webauthn gem raises NoMethodError, JSON::ParserError and others on a
+  # credential it can't parse; the generated integration test posts some.
+  test "a malformed credential is refused, not a server error" do
+    run_generator
+
+    assert_file "app/controllers/concerns/passkey_challenge.rb" do |content|
+      assert_match(/params\.expect\(credential: \[/, content)
+      assert_match(/def reading_passkey_credential\n    yield\n  rescue WebAuthn::Error\n    raise\n  rescue => error\n    raise WebAuthn::Error/, content)
+    end
+    assert_file "app/controllers/passkeys_controller.rb", /reading_passkey_credential do\n      credential = WebAuthn::Credential\.from_create/
+    assert_file "app/controllers/session/passkeys_controller.rb" do |content|
+      assert_match(/reading_passkey_credential \{ WebAuthn::Credential\.from_get/, content)
+      assert_match(/reading_passkey_credential do\n      credential\.verify/, content)
+    end
+    assert_file "test/integration/passkeys_test.rb", /test "a malformed credential is refused, never a server error"/
+  end
+
   test "registration makes discoverable passkeys behind a recent sign-in" do
     run_generator
 
