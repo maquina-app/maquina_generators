@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.13.3] - 2026-12-26
+
 ### Fixed
 
 - `maquina:passkeys` answered a malformed credential with a 500, both when signing in (no session needed) and when adding a passkey. The `webauthn` gem raises `NoMethodError`, `JSON::ParserError` and others on a credential it can't parse, and the controllers rescued only `WebAuthn::Error`.
