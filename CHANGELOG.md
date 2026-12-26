@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.13.4] - 2026-12-26
+
 ### Changed
 
 - `maquina:solid_errors` now adds `gem "solid_errors", "~> 0.12"`. Version 0.12 pages the errors list, 20 at a time, and the views copied before this had no way to reach the second page.
