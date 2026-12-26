@@ -55,7 +55,7 @@
       </span>
       <span>
         Last seen
-        <strong class="text-foreground"><%= time_ago_in_words(error.recent_occurrence) %></strong>
+        <strong class="text-foreground"><%= time_ago_in_words(error.recent_occurrence.to_datetime) %></strong>
         ago
       </span>
     </div>

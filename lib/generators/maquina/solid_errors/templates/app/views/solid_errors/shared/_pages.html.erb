@@ -1,0 +1,45 @@
+<%# locals: (page:, query: {}) %>
+<%# `query` names the parameters to carry. Never the whole of `params`: url_for
+    reads `host` and friends out of it, so a crafted link could aim these away. %>
+
+<nav aria-label="Pages" class="flex items-center gap-1">
+  <% if (first_page = page.first) %>
+    <%= link_to url_for(page: first_page, **query),
+        data: { component: "button", variant: "outline", size: "icon-sm" },
+        aria: { label: "First" } do %>
+      &laquo;
+    <% end %>
+  <% else %>
+    <span class="inline-flex items-center justify-center w-8 h-8 text-muted-foreground">&laquo;</span>
+  <% end %>
+
+  <% if (prev_page = page.prev) %>
+    <%= link_to url_for(page: prev_page, **query),
+        data: { component: "button", variant: "outline", size: "icon-sm" },
+        aria: { label: "Previous" } do %>
+      &lsaquo;
+    <% end %>
+  <% else %>
+    <span class="inline-flex items-center justify-center w-8 h-8 text-muted-foreground">&lsaquo;</span>
+  <% end %>
+
+  <% if (next_page = page.next) %>
+    <%= link_to url_for(page: next_page, **query),
+        data: { component: "button", variant: "outline", size: "icon-sm" },
+        aria: { label: "Next" } do %>
+      &rsaquo;
+    <% end %>
+  <% else %>
+    <span class="inline-flex items-center justify-center w-8 h-8 text-muted-foreground">&rsaquo;</span>
+  <% end %>
+
+  <% if (last_page = page.last) %>
+    <%= link_to url_for(page: last_page, **query),
+        data: { component: "button", variant: "outline", size: "icon-sm" },
+        aria: { label: "Last" } do %>
+      &raquo;
+    <% end %>
+  <% else %>
+    <span class="inline-flex items-center justify-center w-8 h-8 text-muted-foreground">&raquo;</span>
+  <% end %>
+</nav>

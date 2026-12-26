@@ -68,7 +68,7 @@ class Maquina::Generators::SolidErrorsGeneratorTest < Rails::Generators::TestCas
   test "adds gem to Gemfile" do
     run_generator %w[--prefix /admin]
 
-    assert_file "Gemfile", /gem "solid_errors"/
+    assert_file "Gemfile", /gem "solid_errors", "~> 0\.12"/
   end
 
   test "does not duplicate gem in Gemfile" do
@@ -223,6 +223,17 @@ class Maquina::Generators::SolidErrorsGeneratorTest < Rails::Generators::TestCas
     assert_file "app/views/solid_errors/occurrences/_occurrence.html.erb"
     assert_file "app/views/solid_errors/occurrences/_collection.html.erb"
     assert_file "app/views/solid_errors/occurrences/_backtrace_line.html.erb"
+  end
+
+  test "both paged lists use the shared pager, which never takes the whole of params" do
+    run_generator %w[--prefix /admin]
+
+    assert_file "app/views/solid_errors/errors/index.html.erb", %r{render "solid_errors/shared/pages", page: @page}
+    assert_file "app/views/solid_errors/occurrences/_collection.html.erb", %r{render "solid_errors/shared/pages", page: page}
+    assert_file "app/views/solid_errors/shared/_pages.html.erb", /aria: \{ ?label: "Next" ?\}/
+    Dir[File.join(destination_root, "app/views/solid_errors/**/*.erb")].each do |view|
+      assert_no_match(/params\.(to_unsafe_h|permit!)/, File.read(view), view)
+    end
   end
 
   test "copies self-contained mailer templates that avoid dashboard-only helpers" do
