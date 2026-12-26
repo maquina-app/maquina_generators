@@ -20,9 +20,8 @@ require "timeout"
 #   - a body that is not a JSON object, or whose client_id is not the URL it
 #     was fetched from, or that lacks client_name or redirect_uris
 #
-# Accepted gap (DNS rebinding): the host is resolved here and again by
-# Net::HTTP when it connects, so a name with a very short TTL could answer a
-# public address to the check and a private one to the connection.
+# The host is resolved once and the connection goes to the address that was
+# checked, so a name that answers differently later (DNS rebinding) gains nothing.
 #
 # Plain Ruby (Net::HTTP, Resolv, IPAddr) so it loads and is tested outside Rails.
 class OauthClient
@@ -79,8 +78,8 @@ class OauthClient
     # The metadata document as a Hash, or Refused with the reason.
     def fetch
       uri = parse_client_id
-      check_host(uri.hostname)
-      validate(parse_document(download(uri)))
+      address = check_host(uri.hostname)
+      validate(parse_document(download(uri, address)))
     end
 
     private
@@ -101,6 +100,10 @@ class OauthClient
       addresses = resolver.getaddresses(host)
       refuse "client_id host does not resolve" if addresses.empty?
       refuse "client_id host resolves to a private address" if addresses.any? { |address| self.class.blocked_address?(address) }
+
+      # IPv4 first: a pinned address gets no fallback, and the server may have
+      # no IPv6 route.
+      addresses.find { |address| !address.to_s.include?(":") } || addresses.first
     end
 
     def ip_literal?(host)
@@ -119,11 +122,15 @@ class OauthClient
     # The per-read timeouts alone would let a server trickle its status line
     # and headers a byte at a time and hold the request open indefinitely, so
     # the whole exchange also runs under one TIMEOUT budget.
-    def download(uri)
+    #
+    # It connects to the address check_host passed, or a DNS answer that changed
+    # in between would lead to one that wasn't checked. TLS still verifies the
+    # hostname.
+    def download(uri, address)
       body = +""
 
       Timeout.timeout(TIMEOUT) do
-        Net::HTTP.start(uri.hostname, uri.port, **connection_options) do |http|
+        Net::HTTP.start(uri.hostname, uri.port, ipaddr: address.to_s, **connection_options) do |http|
           request = Net::HTTP::Get.new(uri, "Accept" => "application/json")
           http.request(request) do |response|
             refuse "client_id redirects; redirects are not followed" if response.is_a?(Net::HTTPRedirection)

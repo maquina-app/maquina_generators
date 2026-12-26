@@ -12,10 +12,10 @@ class Session::VerificationResendsController < ApplicationController
       return
     end
 
+    # Inside the cooldown nothing goes out, and the answer is the one below:
+    # only an address with an account can have a recent code.
     if EmailVerification.for_email(email).recent.exists?
-      recent = EmailVerification.for_email(email).recent.first
-      redirect_to new_session_verification_path,
-        alert: t("flash.sessions.cooldown", minutes: recent.minutes_until_resend)
+      redirect_to_verification
       return
     end
 
@@ -37,8 +37,14 @@ class Session::VerificationResendsController < ApplicationController
       Rails.logger.info "[AUTH] Verification resend attempted for non-existent/blocked email #{email} from #{request.remote_ip}"
     end
 
-    # Always show success (don't reveal if user exists)
+    redirect_to_verification
+  end
+
+  private
+
+  # The same words whether a code went out, was held back or was never due.
+  def redirect_to_verification
     redirect_to new_session_verification_path,
-      notice: t("flash.sessions.code_resent")
+      notice: t("flash.sessions.code_requested", minutes: EmailVerification::COOLDOWN_MINUTES)
   end
 end

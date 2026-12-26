@@ -26,6 +26,18 @@
     <div class="grid grid-cols-1 gap-4">
       <%= render partial: "solid_errors/errors/error_card", collection: @errors, as: :error %>
     </div>
+
+    <% if @page.pages > 1 %>
+      <div class="flex items-center justify-between mt-6 text-sm text-muted-foreground">
+        <span>
+          <strong><%= @page.from %>-<%= @page.to %></strong>
+          of
+          <strong><%= @page.count %></strong>
+        </span>
+
+        <%= render "solid_errors/shared/pages", page: @page, query: {scope: error_scope, q: search_query, items: params[:items]} %>
+      </div>
+    <% end %>
   <% else %>
     <%= empty_state(
       title: error_scope.unresolved? ? "No unresolved errors" : "No resolved errors",

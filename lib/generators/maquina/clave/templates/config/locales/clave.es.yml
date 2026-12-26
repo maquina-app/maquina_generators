@@ -6,12 +6,8 @@ es:
       destroy:
         success: "Has cerrado sesion correctamente."
       code_sent: "Te enviamos un codigo de verificacion."
-      invalid_code: "El codigo es incorrecto. Por favor, intenta de nuevo."
-      code_expired: "El codigo ha expirado. Solicita uno nuevo."
-      code_locked: "Demasiados intentos incorrectos. Solicita un codigo nuevo para continuar."
-      code_resent: "Te enviamos un nuevo codigo."
-      cooldown: "Debes esperar %{minutes} minutos antes de solicitar otro codigo."
-      code_already_sent: "Ya te enviamos un codigo. Revisa tu correo (incluyendo spam). Podras solicitar uno nuevo en %{minutes} minutos."
+      invalid_code: "El codigo es incorrecto o ha expirado. Intenta de nuevo o solicita uno nuevo."
+      code_requested: "Enviamos un codigo cada %{minutes} minutos. Si no esta en tu bandeja de entrada, revisa la carpeta de spam."
     registrations:
       create:
         success: "Tu cuenta ha sido creada. Bienvenido!"

@@ -22,7 +22,7 @@ class Session::VerificationsController < ApplicationController
     end
 
     if @verification.expired?
-      flash.now[:alert] = t("flash.sessions.code_expired")
+      flash.now[:alert] = t("flash.sessions.invalid_code")
       render :new, status: :unprocessable_entity
       return
     end
@@ -31,7 +31,7 @@ class Session::VerificationsController < ApplicationController
     if @verification.locked?
       @verification.update!(expires_at: Time.current)
       Rails.logger.warn "[AUTH] Verification locked after #{@verification.attempts} attempts for #{@email} from #{request.remote_ip}"
-      flash.now[:alert] = t("flash.sessions.code_locked")
+      flash.now[:alert] = t("flash.sessions.invalid_code")
       render :new, status: :unprocessable_entity
       return
     end

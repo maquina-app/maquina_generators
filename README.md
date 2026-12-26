@@ -333,7 +333,7 @@ Solid Errors, Mission Control Jobs and Security share one `BackstageController` 
 
 ### Solid Errors -- Error Tracking Dashboard
 
-**Solid Errors** installs the [solid_errors](https://github.com/fractaledmind/solid_errors) gem with HTTP authentication and engine mounting.
+**Solid Errors** installs the [solid_errors](https://github.com/fractaledmind/solid_errors) gem (0.12 or later) with HTTP authentication and engine mounting.
 
 #### What it generates
 

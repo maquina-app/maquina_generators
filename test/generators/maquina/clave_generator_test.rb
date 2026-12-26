@@ -218,15 +218,33 @@ class Maquina::Generators::ClaveGeneratorTest < Rails::Generators::TestCase
     {"session" => "sessions", "registration" => "registrations"}.each do |flow, scope|
       assert_file "app/controllers/#{flow}/verifications_controller.rb" do |content|
         assert_match(/if @verification\.locked\?\n      @verification\.update!\(expires_at: Time\.current\)/, content)
-        assert_match(/t\("flash\.#{scope}\.code_locked"\)/, content)
+        locked = (flow == "session") ? "invalid_code" : "code_locked"
+        assert_match(/t\("flash\.#{scope}\.#{locked}"\)/, content)
         assert content.index("@verification.locked?") < content.index("code_matches?"),
           "the lock is checked before the guess, so a correct sixth guess is refused too"
       end
     end
     %w[en es].each do |locale|
       assert_file "config/locales/clave.#{locale}.yml" do |content|
-        assert_equal 2, content.scan(/^      code_locked: /).size
+        assert_equal 1, content.scan(/^      code_locked: /).size
       end
+    end
+  end
+
+  test "signing in never says whether an address has an account" do
+    run_generator
+
+    %w[sessions session/verifications session/verification_resends].each do |name|
+      assert_file "app/controllers/#{name}_controller.rb" do |content|
+        assert_no_match(/code_already_sent|code_expired|code_locked|cooldown"|minutes_until_resend/, content)
+      end
+    end
+    assert_file "app/controllers/session/verification_resends_controller.rb" do |content|
+      assert_equal 2, content.scan(/^ +redirect_to_verification$/).size, "held back and sent must answer alike"
+    end
+    %w[en es].each do |locale|
+      flashes = YAML.load_file(File.join(destination_root, "config/locales/clave.#{locale}.yml")).dig(locale, "flash", "sessions")
+      assert_equal %w[code_requested code_sent create destroy invalid_code], flashes.keys.sort
     end
   end
 

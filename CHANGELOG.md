@@ -4,6 +4,25 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- `maquina:solid_errors` now adds `gem "solid_errors", "~> 0.12"`. Version 0.12 pages the errors list, 20 at a time, and the views copied before this had no way to reach the second page.
+
+### Fixed
+
+- `maquina:solid_errors` views:
+  - The errors list has page links. They come from a new partial, `solid_errors/shared/_pages`, that the occurrences list uses too.
+  - Page links carry only the parameters they need. They used to pass the whole of `params` to `url_for`, which reads `host` from it, so a crafted link could point the pager at another site.
+  - The page links' `aria-label` is a real attribute (it was written as `aria_label`).
+  - "Last seen" is right on SQLite outside UTC: the time arrives as a UTC string and was read as local time.
+  - An app generated before this: update the gem, copy `shared/_pages.html.erb`, and port its uses in `errors/index.html.erb` and `occurrences/_collection.html.erb`, plus the `to_datetime` in `errors/_error_card.html.erb`.
+- `maquina:clave` sign-in told a visitor which addresses have an account: only those got "We already sent you a code", the cooldown alert, "expired" or "too many tries".
+  - A second request, a resend and a wrong, expired or locked code now use the same words for every address (`flash.sessions.code_requested` and `invalid_code`). The unused `flash.sessions` keys are gone.
+  - An `email_address` that isn't a string no longer causes a 500 at sign-in.
+  - Registration still says when an address is taken.
+  - An app generated before this keeps its controllers: port `SessionsController#create`, both `Session::Verification*` controllers and the two locale files by hand.
+- `maquina:oauth` resolved a client's host once to check it and again to connect, so a changing DNS answer could lead to a private address. `OauthClient::MetadataFetcher` now connects to the address it checked; port `check_host`, `fetch` and `download`.
+
 ## [0.13.3] - 2026-12-26
 
 ### Fixed

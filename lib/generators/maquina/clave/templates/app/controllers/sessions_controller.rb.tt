@@ -8,16 +8,16 @@ class SessionsController < ApplicationController
 
   # POST /session
   def create
-    email = params[:email_address]&.downcase&.strip
+    email = params[:email_address].to_s.downcase.strip.presence
     user = User.find_by(email_address: email)
 
-    # Check cooldown regardless of user existence
     recent_verification = EmailVerification.for_email(email).recent.first
     if recent_verification
       session[:pending_verification_id] = recent_verification.id
       session[:pending_login_email] = email
-      redirect_to new_session_verification_path,
-        notice: t("flash.sessions.code_already_sent", minutes: recent_verification.minutes_until_resend)
+      # No word about the code already out: only an address with an account can
+      # have one, so mentioning it here would say which addresses those are.
+      redirect_to new_session_verification_path
       return
     end
 

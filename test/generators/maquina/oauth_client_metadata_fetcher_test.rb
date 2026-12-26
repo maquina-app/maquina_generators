@@ -136,6 +136,18 @@ class Maquina::Generators::OauthClientMetadataFetcherTest < ActiveSupport::TestC
     assert_refused(/private address/) { fetch }
   end
 
+  test "connects to the address it checked, not to a second DNS answer" do
+    Fetcher.permitted_addresses += ["127.0.0.2"]
+    respond_with_json(document)
+    fetcher = Fetcher.new(client_url, ca_file: SERVER.ca_file.path)
+    # Nothing listens there, while the real answer for localhost would connect.
+    fetcher.define_singleton_method(:resolver) do
+      Object.new.tap { |dns| dns.define_singleton_method(:getaddresses) { |_host| ["127.0.0.2"] } }
+    end
+
+    assert_refused(/could not be reached|too long/) { fetcher.fetch }
+  end
+
   test "refuses a host that does not resolve" do
     assert_refused(/does not resolve|private address/) { Fetcher.fetch("https://does-not-exist.invalid/client.json") }
   end

@@ -6,12 +6,8 @@ en:
       destroy:
         success: "You have signed out successfully."
       code_sent: "We sent you a verification code."
-      invalid_code: "The code is incorrect. Please try again."
-      code_expired: "The code has expired. Request a new one."
-      code_locked: "Too many incorrect tries. Request a new code to keep going."
-      code_resent: "We sent you a new code."
-      cooldown: "You must wait %{minutes} minutes before requesting another code."
-      code_already_sent: "We already sent you a code. Check your email (including spam). You can request a new one in %{minutes} minutes."
+      invalid_code: "The code is incorrect or has expired. Try again, or request a new one."
+      code_requested: "We send one code every %{minutes} minutes. If it isn't in your inbox, check your spam folder."
     registrations:
       create:
         success: "Your account has been created. Welcome!"

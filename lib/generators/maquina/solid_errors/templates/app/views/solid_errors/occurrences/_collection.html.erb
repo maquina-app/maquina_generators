@@ -20,47 +20,7 @@
         </span>
 
         <% if page.pages > 1 %>
-          <nav aria-label="Pages" class="flex items-center gap-1">
-            <% if (first_page = page.first) %>
-              <%= link_to url_for(params.to_unsafe_hash.merge(page: first_page)),
-                  data: { component: "button", variant: "outline", size: "icon-sm" },
-                  aria_label: "First" do %>
-                &laquo;
-              <% end %>
-            <% else %>
-              <span class="inline-flex items-center justify-center w-8 h-8 text-muted-foreground">&laquo;</span>
-            <% end %>
-
-            <% if (prev_page = page.prev) %>
-              <%= link_to url_for(params.to_unsafe_hash.merge(page: prev_page)),
-                  data: { component: "button", variant: "outline", size: "icon-sm" },
-                  aria_label: "Previous" do %>
-                &lsaquo;
-              <% end %>
-            <% else %>
-              <span class="inline-flex items-center justify-center w-8 h-8 text-muted-foreground">&lsaquo;</span>
-            <% end %>
-
-            <% if (next_page = page.next) %>
-              <%= link_to url_for(params.to_unsafe_hash.merge(page: next_page)),
-                  data: { component: "button", variant: "outline", size: "icon-sm" },
-                  aria_label: "Next" do %>
-                &rsaquo;
-              <% end %>
-            <% else %>
-              <span class="inline-flex items-center justify-center w-8 h-8 text-muted-foreground">&rsaquo;</span>
-            <% end %>
-
-            <% if (last_page = page.last) %>
-              <%= link_to url_for(params.to_unsafe_hash.merge(page: last_page)),
-                  data: { component: "button", variant: "outline", size: "icon-sm" },
-                  aria_label: "Last" do %>
-                &raquo;
-              <% end %>
-            <% else %>
-              <span class="inline-flex items-center justify-center w-8 h-8 text-muted-foreground">&raquo;</span>
-            <% end %>
-          </nav>
+          <%= render "solid_errors/shared/pages", page: page, query: {items: params[:items]} %>
         <% end %>
       </div>
     <% end %>

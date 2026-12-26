@@ -12,6 +12,9 @@ module Maquina
 
       source_root File.expand_path("templates", __dir__)
 
+      # The copied views page the errors list, which needs 0.12.
+      GEM_LINE = %(gem "solid_errors", "~> 0.12")
+
       class_option :prefix, type: :string, required: true,
         desc: "Base path prefix (e.g. /admin)"
       class_option :user_env_var, type: :string, default: "SOLID_ERRORS_USER",
@@ -96,7 +99,7 @@ module Maquina
 
         content = File.read(gemfile_path)
         unless content.include?('gem "solid_errors"')
-          append_to_file "Gemfile", "\ngem \"solid_errors\"\n"
+          append_to_file "Gemfile", "\n#{GEM_LINE}\n"
         end
 
         if agent? && !content.include?('gem "mcp"')
