@@ -30,13 +30,26 @@ module PasskeyChallenge
   end
 
   # The browser's PublicKeyCredential#toJSON(). It is checked by signature, not
-  # assigned to a record, so only the shape is permitted here.
+  # assigned to a record, so only the shape is permitted here; anything that is
+  # not an object is a 400.
   def passkey_credential_params
-    params.require(:credential).permit(
+    params.expect(credential: [
       :id, :rawId, :type, :authenticatorAttachment,
       response: [:clientDataJSON, :attestationObject, :authenticatorData, :signature, :userHandle,
         :publicKey, :publicKeyAlgorithm, transports: []],
       clientExtensionResults: {}
-    ).to_h
+    ]).to_h
+  end
+
+  # The gem expects a well-formed credential: a missing or garbled part raises
+  # NoMethodError, JSON::ParserError and others from deep in its parsers. The
+  # credential is untrusted input, so all of them mean "refused", not a 500.
+  # Keep only calls to the gem inside, so the app's own errors still surface.
+  def reading_passkey_credential
+    yield
+  rescue WebAuthn::Error
+    raise
+  rescue => error
+    raise WebAuthn::Error, "unreadable credential (#{error.class.name})"
   end
 end

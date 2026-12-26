@@ -15,22 +15,24 @@ class PasskeysController < ApplicationController
     challenge = take_passkey_challenge(:registration)
     return render_failure(t("flash.passkeys.challenge_expired")) unless challenge
 
-    credential = WebAuthn::Credential.from_create(passkey_credential_params)
-    # Checks the challenge, the origin, the relying party and that the person
-    # was verified on the device, not just present.
-    credential.verify(challenge, user_verification: true)
+    submitted = passkey_credential_params
+    attributes = reading_passkey_credential do
+      credential = WebAuthn::Credential.from_create(submitted)
+      # Checks the challenge, the origin, the relying party and that the person
+      # was verified on the device, not just present.
+      credential.verify(challenge, user_verification: true)
 
-    aaguid = credential.response.authenticator_data.aaguid
-    Current.user.passkeys.create!(
-      credential_id: credential.id,
-      public_key: credential.public_key,
-      sign_count: credential.sign_count,
-      transports: credential.response.transports,
-      aaguid: aaguid,
-      backup_eligible: credential.backup_eligible?,
-      backed_up: credential.backed_up?,
-      name: Passkey.default_name(aaguid)
-    )
+      {
+        credential_id: credential.id,
+        public_key: credential.public_key,
+        sign_count: credential.sign_count,
+        transports: credential.response.transports,
+        aaguid: credential.response.authenticator_data.aaguid,
+        backup_eligible: credential.backup_eligible?,
+        backed_up: credential.backed_up?
+      }
+    end
+    Current.user.passkeys.create!(name: Passkey.default_name(attributes[:aaguid]), **attributes)
 
     Rails.logger.info "[AUTH] Passkey added for #{Current.user.email_address} from #{request.remote_ip}"
     flash[:notice] = t("flash.passkeys.created")
